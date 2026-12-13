@@ -1,0 +1,62 @@
+namespace streaky/cpui
+
+# A CPUI Element borrows both Ui and (for editors) its value until it is
+# consumed. Keep each builder and terminal inside one frame visit until the
+# projector can represent these simultaneous mutable loans and Drop effects.
+public function heading; content string
+    rust
+        crate::cpui_host::with_ui(|ui| { ui.heading(&content); });
+
+public function text; content string
+    rust
+        crate::cpui_host::with_ui(|ui| { ui.text(&content); });
+
+public function badge; content string
+    rust
+        crate::cpui_host::with_ui(|ui| { ui.badge(&content); });
+
+public function separator;
+    rust
+        crate::cpui_host::with_ui(|ui| ui.separator());
+
+public function spacer;
+    rust
+        crate::cpui_host::with_ui(|ui| ui.spacer());
+
+public function button bool; caption string, primary bool = false, enabled bool = true
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            let button = ui.button(&caption).disabled(!enabled);
+            (if primary { button.primary() } else { button }).clicked()
+        })
+
+public function checkbox bool; caption string, checked mutable ref bool
+    return rust
+        crate::cpui_host::with_ui(|ui| ui.checkbox(checked, &caption).changed())
+
+public function toggle bool; caption string, active mutable ref bool
+    return rust
+        crate::cpui_host::with_ui(|ui| ui.switch(active, &caption).changed())
+
+public function text-input bool; value mutable ref string, placeholder string = '', password bool = false
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            let input = ui.text_input(value).placeholder(&placeholder);
+            (if password { input.password() } else { input }).changed()
+        })
+
+public function text-area bool; value mutable ref string, placeholder string = ''
+    return rust
+        crate::cpui_host::with_ui(|ui| ui.textarea(value).placeholder(&placeholder).changed())
+
+public function slider bool; value mutable ref float64, minimum float64 = 0.0, maximum float64 = 1.0
+    return rust
+        crate::cpui_host::with_ui(|ui| ui.slider(value, minimum..=maximum).changed())
+
+public function progress; fraction float64
+    rust
+        crate::cpui_host::with_ui(|ui| { ui.progress(fraction.clamp(0.0, 1.0)); });
+
+public function close-window;
+    rust
+        crate::cpui_host::with_ui(|ui| ui.close_window());

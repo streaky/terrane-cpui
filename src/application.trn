@@ -1,0 +1,58 @@
+namespace streaky/cpui
+
+from /core/errors import throwable
+
+public class ui-error implements throwable
+    message string = ''
+
+    function construct; message string
+        this.message = message
+
+    function render string;
+        return this.message
+
+public class window
+    title string = ''
+    width uint32 = 640
+    height uint32 = 480
+    resizable bool = true
+
+    function construct; title string, width uint32 = 640, height uint32 = 480
+        this.title = title
+        this.width = width
+        this.height = height
+
+private function check-size throws ui-error; width uint32, height uint32
+    if width == 0 or height == 0
+        throw ui-error; 'Window dimensions must be positive'
+
+# The host adapts the synchronous callback to App::ui, whose scoped mutable
+# borrow cannot be implemented by a projected Terrane interface.
+public function run throws ui-error; settings window, draw function to none
+    check-size; settings.width, settings.height
+    failure string|none = rust
+        let options = cpui::Options::new(settings.title)
+            .size(settings.width, settings.height).resizable(settings.resizable);
+        crate::cpui_host::run(options, move || { draw(); })
+    if failure != none
+        throw instance ui-error; failure
+
+private class cpui-preview-result
+    pixels bytes = b''
+    failure string|none = none
+
+# Use the same callback without a desktop event loop. Bound allocations before
+# passing dimensions to the native renderer. Return tightly packed RGBA8.
+public function preview bytes throws ui-error; width uint32, height uint32, draw function to none
+    check-size; width, height
+    if width > 8192 or height > 8192 or width * height > 16777216
+        throw ui-error; 'Preview exceeds 8192 pixels per side or 16 megapixels'
+    result cpui-preview-result = rust
+        match crate::cpui_host::preview(width, height, move || { draw(); }) {
+            Ok(pixels) => CpuiPreviewResult { pixels, failure: None },
+            Err(error) => CpuiPreviewResult { pixels: Vec::new(), failure: Some(error) },
+        }
+    failure = result.failure
+    if failure != none
+        throw instance ui-error; failure
+    return move result.pixels

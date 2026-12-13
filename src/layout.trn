@@ -1,0 +1,21 @@
+namespace streaky/cpui
+
+# The child borrow exists only during CPUI's FnOnce. Re-enter the frame
+# scope for that exact interval so nested components can use ordinary calls.
+public function column; children function to none, gap uint32 = 8, padding uint32 = 0
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            ui.column().gap(gap).p(padding).children(|child| crate::cpui_host::scope(child, || { children(); }));
+        });
+
+public function row; children function to none, gap uint32 = 8, padding uint32 = 0
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            ui.row().gap(gap).p(padding).children(|child| crate::cpui_host::scope(child, || { children(); }));
+        });
+
+public function keyed; identity string, children function to none
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            ui.key(&identity, |child| crate::cpui_host::scope(child, || { children(); }));
+        });

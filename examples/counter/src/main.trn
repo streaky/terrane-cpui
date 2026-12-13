@@ -1,0 +1,46 @@
+namespace app
+
+from /streaky/cpui import
+    window, run, column, row, heading, text, button, checkbox, text-input,
+    progress, separator, close-window
+
+class counter
+    name string = ''
+    count int = 0
+    double-step bool = false
+
+    mutable function controls;
+        if button; 'Add', primary = true, enabled = this.count < 10
+            this.count = this.count + 1
+            if this.double-step and this.count < 10
+                this.count = this.count + 1
+        if button; 'Reset', enabled = this.count > 0
+            this.count = 0
+        if button; 'Close'
+            close-window;
+
+    mutable function panel;
+        heading; 'Daily goal'
+        text-input; this.name, 'Your name'
+        checkbox; 'Two at a time', this.double-step
+
+    function status;
+        separator;
+        if this.name == ''
+            text; this.count + ' / 10'
+        else
+            text; this.name + ': ' + this.count + ' / 10'
+        amount float64 = this.count
+        progress; amount / 10.0
+
+function main;
+    state shared ref counter = shared ref (instance counter;)
+    actions = function;
+        state.controls;
+    content = function;
+        state.panel;
+        row; actions
+        state.status;
+    draw = function;
+        column; content, gap = 12, padding = 24
+    run; (instance window; 'Terrane daily goal', 420, 340), draw

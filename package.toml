@@ -1,0 +1,27 @@
+package = "streaky/cpui"
+artifact = "library"
+rust-toolchain = "pinned"
+
+[namespaces]
+"streaky/cpui" = "src"
+
+[rust-dependencies.cpui]
+version = "=0.3.0"
+effects = ["build", "filesystem", "threads"]
+
+[rust-dependencies.scoped-tls-hkt]
+version = "=0.1.5"
+effects = []
+
+# Make the transitive wasm-bindgen-futures edge visible to Terrane's
+# runtime resolver before it adds the test executor.
+[rust-dependencies.tokio]
+version = "1.53"
+default-features = false
+effects = ["threads"]
+
+[rust-modules]
+cpui_host = "rust/host.rs"
+
+[testing]
+unit = "tests/unit"

@@ -1,0 +1,8 @@
+package = "cpui-counter"
+rust-toolchain = "pinned"
+
+[namespaces]
+app = "src"
+
+[terrane-dependencies.streaky.cpui]
+path = "../.."
