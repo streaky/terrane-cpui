@@ -98,6 +98,41 @@ public function tabs bool; current mutable ref uint32, labels ref list of string
             (if line { tabs.line() } else { tabs }).changed()
         })
 
+public function closable-tabs uint32|none; current mutable ref uint32, labels ref list of string, fixed uint32 = 0, line bool = false, enabled bool = true
+    # [cpui.editor-loans] CPUI makes an entire strip closable. Borrow the
+    # caller's selection for both strips in one visit. Let the documents
+    # wrap below the fixed pages before scrolling either strip horizontally.
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            let options: Vec<_> = (0u32..).zip(labels.as_slice()).collect();
+            let (pinned, pages) = options.split_at((fixed as usize).min(options.len()));
+            let before = *current;
+            let mut closed = None;
+            let width = ui.available_width();
+            ui.flow().w_fill().gap(0).children(|ui| {
+                if !pinned.is_empty() {
+                    ui.column().max_w(width).items_stretch().children(|ui| {
+                        let tabs = ui.tabs(current, pinned).disabled(!enabled);
+                        drop(if line { tabs.line() } else { tabs });
+                    });
+                }
+                if !pages.is_empty() {
+                    ui.column().w_fill().max_w(width).items_stretch().children(|ui| {
+                        // A missing active value normally selects a neighbour after a
+                        // close. Do not let that steal selection from a pinned page.
+                        ui.key(*current < fixed, |ui| {
+                            let tabs = ui.tabs(current, pages).closable(&mut closed).disabled(!enabled);
+                            drop(if line { tabs.line() } else { tabs });
+                        });
+                    });
+                }
+            });
+            if closed.is_some() {
+                *current = before;
+            }
+            closed
+        })
+
 public function sidebar-item bool; caption string, current mutable ref uint32, choice uint32, badge-count uint32|none = none, enabled bool = true
     return rust
         crate::cpui_host::with_ui(|ui| {

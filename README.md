@@ -26,6 +26,10 @@ The [gallery](examples/gallery/src/main.trn) groups the controls by what they do
 terrane run examples/gallery
 ```
 
+## Waking an idle window
+
+Call `window-waker;` inside a draw callback and retain the returned function, not the frame. A worker can call it after publishing a change to shared state. This schedules a redraw on the UI thread without polling; keep all widget calls inside the draw callback.
+
 ## Manual sources (Terrane YAML)
 
 [Getting started](docs/src/records/guides/introduction.yaml) · [Your first window](docs/src/records/tutorials/first-window.yaml) · [Forms](docs/src/records/guides/forms.yaml) · [Testing without a display](docs/src/records/guides/testing.yaml) · [Manual index](docs/src/manual.yaml)

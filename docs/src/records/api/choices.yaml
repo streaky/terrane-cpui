@@ -20,8 +20,8 @@ documentation:
       markdown: |-
         Import these functions from `/streaky/cpui` and call them during a draw.
         Keep the selection in the application model between draws. Pass a writable
-        variable or field for `current` or `pressed`; the result is `true` when
-        the control changes that value in the current draw.
+        variable or field for `current` or `pressed`. Boolean results report a
+        selection change; `closable-tabs` reports a close request instead.
         A `caption` can be a string literal or any string expression.
 
         Controls that take `labels` borrow a stored list: pass a named variable
@@ -157,6 +157,7 @@ documentation:
           timeout-ms: null
           source: |-
             public function tabs bool; current mutable ref uint32, labels ref list of string, line bool = false, enabled bool = true
+            public function closable-tabs uint32|none; current mutable ref uint32, labels ref list of string, fixed uint32 = 0, line bool = false, enabled bool = true
             public function sidebar-item bool; caption string, current mutable ref uint32, choice uint32, badge-count uint32|none = none, enabled bool = true
             public function sidebar-label; caption string
           response: null
@@ -165,12 +166,21 @@ documentation:
         - type: markdown
           markdown: |-
             Tabs are raised by default. Set `line` for an underline on the active
-            tab. For a sidebar, use `sidebar-label` as a section heading and bind
+            tab. With `closable-tabs`, keep the first `fixed` pages permanently
+            open. When the two groups no longer fit side by side, the closable
+            tabs move below the fixed pages. Each group scrolls horizontally
+            if needed. A close button, middle click or Delete on the focused strip
+            returns the requested zero-based index without removing the label
+            or changing `current`. Otherwise the result is `none` and choosing
+            a tab updates `current` as usual. Remove the page and its label
+            together and adjust `current` if the index shifted.
+
+            For a sidebar, use `sidebar-label` as a section heading and bind
             each `sidebar-item` to the same page field. Supply `badge-count` to
             show a count beside a row. Draw the page contents after the navigation
             control so the application can use the updated selection immediately.
 
-            The gallery's Choices page demonstrates each control and reports the
+            The gallery's Choices page demonstrates fixed tabs and reports the
             current selection alongside it. Switching gallery pages leaves those
             choices in the model.
   see-also:

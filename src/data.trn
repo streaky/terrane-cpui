@@ -39,7 +39,7 @@ public class data-table-state
 # [cpui.editor-loans] [cpui.scoped-builders] Selection and sort state stay
 # borrowed while the table lends out each row and cell Ui. Keep the visit
 # intact until projection can model both lifetimes. The caller orders rows.
-public function table uint32|none; columns ref list of data-column, count uint32, state mutable ref data-table-state, draw-cell function from uint32, uint32 to none, height uint32 = 160, row-height uint32 = 32, multiple bool = false
+public function table uint32|none; columns ref list of data-column, count uint32, state mutable ref data-table-state, draw-cell function from uint32, uint32 to none, height uint32 = 160, row-height uint32 = 32, multiple bool = false, min-height uint32 = 0
     return rust
         crate::cpui_host::with_ui(|ui| {
             let columns: Vec<_> = columns.as_slice().iter().map(|spec| {
@@ -59,17 +59,26 @@ public function table uint32|none; columns ref list of data-column, count uint32
                 else { cpui::Sort::ascending(column as usize) }
             });
             let mut selection = std::collections::BTreeSet::new();
-            let mut table = ui.table(&columns, count as usize).h(height).row_height(row_height)
-                .selected(&mut selected).sort(&mut sort);
-            if multiple {
-                selection.extend(state.selected_rows.as_slice().iter().map(|&index| index as usize));
-                table = table.selection(&mut selection);
-            }
-            let response = table.show(|row, index| {
-                for column in 0..columns.len() {
-                    row.cell(|child| crate::cpui_host::scope(child, || { draw_cell(index as u32, column as u32); }));
+            let mut show = |ui: &mut cpui::Ui<'_>| {
+                let table = ui.table(&columns, count as usize).row_height(row_height)
+                    .selected(&mut selected).sort(&mut sort);
+                let mut table = if height == 0 { table.h_fill() } else { table.h(height) };
+                if multiple {
+                    selection.extend(state.selected_rows.as_slice().iter().map(|&index| index as usize));
+                    table = table.selection(&mut selection);
                 }
-            });
+                table.show(|row, index| {
+                    for column in 0..columns.len() {
+                        row.cell(|child| crate::cpui_host::scope(child, || { draw_cell(index as u32, column as u32); }));
+                    }
+                })
+            };
+            // Table supports fill but only its container can enforce a minimum.
+            let response = if height == 0 && min_height > 0 {
+                ui.column().fill().min_h(min_height).children(show)
+            } else {
+                show(ui)
+            };
             state.selected = selected.map(|index| index as u32);
             if multiple && !selection.iter().copied().eq(state.selected_rows.as_slice().iter().map(|&index| index as usize)) {
                 state.selected_rows = terrane_collection_support::List::new(

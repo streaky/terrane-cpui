@@ -22,6 +22,13 @@ public class window
         this.width = width
         this.height = height
 
+# [cpui.app-callbacks] Keep only the owned event-loop waker. The returned
+# callback can cross threads and never retains a frame or its UI borrow.
+public function window-waker (function to none);
+    return rust
+        let waker = crate::cpui_host::with_ui(|ui| ui.waker());
+        std::sync::Arc::new(move || waker.wake())
+
 private function check-size throws ui-error; width uint32, height uint32
     if width == 0 or height == 0
         throw ui-error; 'Window dimensions must be positive'
