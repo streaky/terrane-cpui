@@ -1,0 +1,135 @@
+format: 1
+id: cpui.api.controls
+kind: topic
+surface: null
+lifecycle:
+  status: current
+  stability: experimental
+  since: "unversioned"
+  deprecated-since: null
+  removed-in: null
+  replacement: null
+documentation:
+  status: complete
+  title: Layout and controls
+  title-style: text
+  summary: Compose groups, display values and distinguish a click from an edit.
+  tags: [cpui, api, layout, controls]
+  blocks:
+    - type: markdown
+      markdown: |-
+        Import these functions from `/streaky/cpui`. They operate on the current
+        drawing area, not a widget object. See [[cpui.api.windows#scope]] for
+        when a drawing area is available.
+  sections:
+    - id: layout
+      title: Group controls and preserve identity
+      blocks:
+        - type: example
+          id: groups
+          title: Layout signatures
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            public function column; children function to none, gap uint32 = 8, padding uint32 = 0
+            public function row; children function to none, gap uint32 = 8, padding uint32 = 0
+            public function keyed; identity string, children function to none
+            public function separator;
+            public function spacer;
+          response: null
+          diagnostic: null
+          markdown: null
+        - type: markdown
+          markdown: |-
+            A column places children vertically and a row places them horizontally.
+            Both call `children` immediately. `gap` separates siblings and `padding`
+            insets the group, in logical pixels. `spacer` adds flexible space;
+            `separator` draws a dividing line.
+
+            Use `keyed` around controls for an item that can move. Give each sibling
+            a distinct, stable string such as a record ID. If you use a row number
+            instead, the key will follow the position after a sort. A key scopes UI
+            identity; you still own the item's data.
+    - id: display
+      title: Show text and progress
+      blocks:
+        - type: example
+          id: display-api
+          title: Display signatures
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            public function heading; content string
+            public function text; content string
+            public function badge; content string
+            public function progress; fraction float64
+          response: null
+          diagnostic: null
+          markdown: null
+        - type: markdown
+          markdown: |-
+            Use `heading` for a title, `text` for ordinary copy and `badge` for a
+            short status. `progress` clamps the fraction to the interval from zero
+            to one. For a percentage, divide by 100 in floating point first.
+    - id: button
+      title: Respond to a click
+      blocks:
+        - type: example
+          id: button-api
+          title: Button signature
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            public function button bool; caption string, primary bool = false, enabled bool = true
+          response: null
+          diagnostic: null
+          markdown: null
+        - type: markdown
+          markdown: |-
+            A button returns `true` when activated, not while it remains visible.
+            `primary` changes its emphasis. Set `enabled` to `false` to leave an
+            unavailable action visible but inactive.
+    - id: editors
+      title: Edit the model in place
+      blocks:
+        - type: example
+          id: editor-api
+          title: Editor signatures
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            public function checkbox bool; caption string, checked mutable ref bool
+            public function toggle bool; caption string, active mutable ref bool
+            public function text-input bool; value mutable ref string, placeholder string = '', password bool = false
+            public function text-area bool; value mutable ref string, placeholder string = ''
+            public function slider bool; value mutable ref float64, minimum float64 = 0.0, maximum float64 = 1.0
+          response: null
+          diagnostic: null
+          markdown: null
+        - type: markdown
+          markdown: |-
+            Pass a writable variable or field, not a computed value. The result is
+            `true` when the editor changed the variable. Unchecking a checkbox thus
+            returns `true` while writing `false`. `toggle` presents the same operation
+            as a switch.
+
+            `text-input` is single-line; `text-area` is multiline. A placeholder is a
+            hint, not an initial value. Password mode masks the display but leaves
+            the original string in your model. `slider` edits a floating-point value
+            within the supplied inclusive range.
+  see-also:
+    - cpui.tutorial.first-window
+    - cpui.api.form
+    - cpui.api.windows
+provenance:
+  specification: []
+  conformance: []
+  compiler: null

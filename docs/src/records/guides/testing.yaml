@@ -1,0 +1,92 @@
+format: 1
+id: cpui.guide.testing
+kind: topic
+surface: null
+lifecycle:
+  status: current
+  stability: experimental
+  since: "unversioned"
+  deprecated-since: null
+  removed-in: null
+  replacement: null
+documentation:
+  status: complete
+  title: Test without a display
+  title-style: text
+  summary: Render a frame in memory and distinguish rendering checks from desktop input tests.
+  tags: [cpui, testing, preview]
+  blocks:
+    - type: markdown
+      markdown: |-
+        Run the package tests from the CPUI checkout. They use the real CPU
+        renderer with system fonts, without opening a window.
+    - type: example
+      id: suite
+      title: Run the package tests
+      language: sh
+      mode: illustrative
+      target: null
+      timeout-ms: null
+      source: |-
+        terrane test .
+      response: null
+      diagnostic: null
+      markdown: null
+  sections:
+    - id: preview
+      title: Render one frame
+      blocks:
+        - type: markdown
+          markdown: |-
+            Use the application manifest from [[cpui.guide.introduction#dependency]].
+            Save this as `src/main.trn` and run it from the application directory.
+            It draws a label into a 320 by 120 pixel buffer.
+        - type: example
+          id: preview-size
+          title: Measure the returned bytes
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            namespace app
+
+            from /streaky/cpui import heading, preview
+
+            function draw;
+                heading; 'Ready'
+
+            function main;
+                pixels = preview; 320, 120, draw
+                print; pixels.length
+          response: null
+          diagnostic: null
+          markdown: null
+        - type: markdown
+          markdown: |-
+            Expect 153600 bytes: four channels per pixel. This checks the dimensions,
+            not the presence of the label. To check content, compare against an empty
+            frame of the same size rendered in the same environment. Font differences
+            can change pixels across machines.
+    - id: state
+      title: Check behavior separately from pixels
+      blocks:
+        - type: markdown
+          markdown: |-
+            For a form test, capture a model in the drawing function and record the
+            result of `valid` after drawing the fields. Preview with an empty name,
+            set a name on the same model, then preview again. The first draw should
+            reject the form and the second should accept it. Neither draw should
+            report a click. See `tests/unit/preview.trn` in the package.
+
+            `preview` executes the callback, including its side effects. It does not
+            synthesize input or keep a desktop session alive. To test focus, keyboard
+            activation and window closure, run [[cpui.guide.introduction#counter]] on
+            a desktop and use Tab and Space to operate the controls.
+  see-also:
+    - cpui.api.windows
+    - cpui.guide.forms
+provenance:
+  specification: []
+  conformance: []
+  compiler: null

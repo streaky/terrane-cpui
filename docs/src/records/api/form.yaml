@@ -1,0 +1,78 @@
+format: 1
+id: cpui.api.form
+kind: topic
+surface: null
+lifecycle:
+  status: current
+  stability: experimental
+  since: "unversioned"
+  deprecated-since: null
+  removed-in: null
+  replacement: null
+documentation:
+  status: complete
+  title: Form validation
+  title-style: text
+  summary: Check the edited value, accumulate messages and enable a submission button.
+  tags: [cpui, api, form, validation]
+  blocks:
+    - type: markdown
+      markdown: |-
+        Import `form` from `/streaky/cpui`. Construct a fresh instance during each
+        draw. It starts valid and remembers whether any check failed. It does not
+        store the edited values. See [[cpui.guide.forms]] for a complete example.
+    - type: example
+      id: methods
+      title: Methods on a form
+      language: terrane
+      mode: illustrative
+      target: null
+      timeout-ms: null
+      source: |-
+        function valid bool;
+        mutable function field bool; caption string, value mutable ref string, validate function from ref string to (string|none), password bool = false
+        mutable function check; problem string|none
+        function submit bool; caption string
+      response: null
+      diagnostic: null
+      markdown: null
+  sections:
+    - id: field
+      title: Edit before validating
+      blocks:
+        - type: markdown
+          markdown: |-
+            `field` draws the caption and a single-line editor, then calls `validate`
+            with a read-only reference to the updated string, even on frames without
+            input. Return `none` for success or a message for failure. A message is
+            displayed after the input. The optional `password` flag masks the editor.
+
+            The return value reports an edit, not validity. An unchanged empty field
+            can still fail a required-value check. Keep validators free of side effects
+            because they run on every draw.
+    - id: check
+      title: Add a rule
+      blocks:
+        - type: markdown
+          markdown: |-
+            `check` accepts the same optional message as a validator. Any string,
+            even an empty one, marks the form invalid and is passed to `text`.
+            `none` leaves the current state alone. Use this for rules that involve
+            more than one editor or apply to other controls.
+    - id: submit
+      title: Read validity and submit
+      blocks:
+        - type: markdown
+          markdown: |-
+            `valid` reports the result of all checks so far. `submit` draws a primary
+            button enabled only while that result is true. It returns whether the
+            button was activated, not whether the form passed. Place it after the last
+            check and perform the save yourself inside the successful branch.
+  see-also:
+    - cpui.guide.forms
+    - cpui.api.controls
+    - cpui.guide.testing
+provenance:
+  specification: []
+  conformance: []
+  compiler: null

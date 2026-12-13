@@ -1,0 +1,24 @@
+format: 1
+publication:
+  id: cpui
+  kind: reference
+imports: []
+title: Terrane CPUI
+landing: cpui.guide.introduction
+navigation:
+  - group: Start here
+    numbering: none
+    children:
+      - source: records/guides/introduction.yaml
+      - source: records/tutorials/first-window.yaml
+  - group: Guides
+    numbering: none
+    children:
+      - source: records/guides/forms.yaml
+      - source: records/guides/testing.yaml
+  - group: Reference
+    numbering: none
+    children:
+      - source: records/api/windows.yaml
+      - source: records/api/controls.yaml
+      - source: records/api/form.yaml
