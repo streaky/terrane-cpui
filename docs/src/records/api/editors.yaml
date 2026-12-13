@@ -34,8 +34,10 @@ documentation:
             value or use the buttons and arrow keys. The buttons and keys step by
             `step` (default `1.0`); the field displays `decimals` places (default
             `2`). `range-slider` edits two distinct `float64` values. Its thumbs
-            cannot cross; set `step` to a positive value to snap them to increments
-            from the minimum, or leave it at `0.0` for continuous movement.
+            cannot cross. With a positive `step`, pointer movement snaps to
+            increments from the minimum, while arrow keys add or subtract the
+            step from the current value. With `step = 0.0`, pointer movement is
+            continuous and arrow keys move by 1% of the thumb's available range.
         - type: example
           id: numeric-editors
           title: Draw number and range editors
@@ -60,11 +62,13 @@ documentation:
             Enable `opacity = true` to edit alpha as well as RGB. Otherwise the
             original alpha is preserved.
 
-            `time-input` takes a `clock-time|none`. `clock-time` stores `hour`
-            (0–23) and `minute` (0–59) and has no date or time zone. A partially
-            entered time is `none`. `step` sets the minute increment for buttons
-            and keys; a user can still type any minute. An invalid input model is
-            shown as unset until the user makes an edit.
+            `time-input` takes a `clock-time|none`. Construct a `clock-time` with
+            `hour` (0–23) and `minute` (0–59). It has no date or time zone. A
+            partially entered time is `none`. `step` sets the minute increment
+            for buttons and keys; a user can still type any minute. The
+            constructor does not validate the fields. An invalid stored time is
+            displayed as unset, without changing the model until an edit changes
+            the selection.
         - type: example
           id: color-time-editors
           title: Draw a swatch and a time field
@@ -87,11 +91,14 @@ documentation:
       blocks:
         - type: markdown
           markdown: |-
-            `calendar-date` stores `year` (1–9999), `month` (1–12) and `day`
-            (1–31, as allowed by the month and year). `calendar-span` stores a
-            `start` and `end`, both `calendar-date` values. Date models have no
-            time or time zone. Use `none` for no selection. An invalid date or
-            span is shown as unset until the user makes an edit.
+            Construct a `calendar-date` with `year` (1–9999), `month` (1–12) and
+            `day` (1–31, as allowed by the month and year). Construct a
+            `calendar-span` with `start` and `end`, both `calendar-date` values.
+            Date models have no time or time zone. Use `none` for no selection.
+            The constructors do not validate dates. An invalid stored date, or
+            a span with either date invalid, is displayed as unset without
+            clearing the model. A valid span with reversed endpoints is shown
+            in chronological order without reordering the stored endpoints.
 
             `date-picker` and `calendar` edit `calendar-date|none`.
             `date-range-picker` and `calendar-range` edit `calendar-span|none`.

@@ -13,7 +13,7 @@ documentation:
   status: complete
   title: Build a greeting window
   title-style: text
-  summary: Bind a text input to a persistent model and draw the greeting in the same frame.
+  summary: Keep the name in a model and use its current value to draw the greeting.
   tags: [cpui, tutorial, state, layout]
   blocks:
     - type: markdown
@@ -80,18 +80,18 @@ documentation:
             Type a name. **Clear** becomes available and the greeting appears.
             Press **Clear** to remove the greeting, or **Done** to return from `run`.
     - id: state
-      title: Keep data between draws
+      title: Keep the model between passes
       blocks:
         - type: markdown
           markdown: |-
-            `main` creates the model once. The captured `shared ref` lets each draw
-            reach that same model. Creating the model inside `draw` instead would
-            reset the name every time CPUI asked for another frame.
+            `main` creates the model once. The captured `shared ref` lets each
+            drawing pass reach the same model. Creating the model inside `draw`
+            would reset the name on every pass. A single frame can use more than
+            one pass; see [[cpui.api.windows#scope]].
 
-            The text input edits `this.name` before the button tests it. The greeting
-            reads the name after **Clear** has had its turn. Moving the greeting above
-            the button would make it read the previous name on the clearing frame.
-            Keep one-off actions inside the branch that handles the click.
+            **Clear** assigns an empty name only when `button` returns `true`.
+            The greeting uses the name in the model after the button call, without
+            depending on how many passes the frame takes.
     - id: composition
       title: Compose the layout
       blocks:

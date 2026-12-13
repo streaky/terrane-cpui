@@ -1,7 +1,8 @@
 namespace streaky/cpui
 
-# CPUI owns the viewport and lends a child Ui only for each visible row.
-# Keep the loan in the scoped host until projection can express it as a callback.
+# [cpui.scoped-builders] CPUI lends a child Ui for each row it builds,
+# including nearby rows. Keep the loan scoped until projection can bound
+# the child borrow to the row callback.
 public function virtual-list; count uint32, draw-row function from uint32 to none, height uint32 = 144, row-height uint32 = 32
     rust
         crate::cpui_host::with_ui(|ui| {
@@ -9,19 +10,25 @@ public function virtual-list; count uint32, draw-row function from uint32 to non
                 .show(|child, index| crate::cpui_host::scope(child, || { draw_row(index as u32); }));
         });
 
+enum column-align
+    start
+    center
+    end
+
 public class data-column
     title string = ''
     width uint32 = 0
     sortable bool = false
     resizable bool = false
-    alignment string = 'start'
+    alignment column-align = instance column-align::start;
 
-    function construct; title string, width uint32 = 0, sortable bool = false, resizable bool = false, alignment string = 'start'
+    function construct; title string, width uint32 = 0, sortable bool = false, resizable bool = false, alignment column-align|none = none
         this.title = title
         this.width = width
         this.sortable = sortable
         this.resizable = resizable
-        this.alignment = alignment
+        if alignment != none
+            this.alignment = alignment
 
 public class data-table-state
     selected uint32|none = none
@@ -29,17 +36,17 @@ public class data-table-state
     sort-column uint32|none = none
     descending bool = false
 
-# Native TableRow and its cell Ui are both short-lived loans. Adapt those
-# callbacks and CPUI's native index, sort and set types in one widget visit.
-# Row order remains the caller's responsibility; this only reports the sort.
+# [cpui.editor-loans] [cpui.scoped-builders] Selection and sort state stay
+# borrowed while the table lends out each row and cell Ui. Keep the visit
+# intact until projection can model both lifetimes. The caller orders rows.
 public function table uint32|none; columns ref list of data-column, count uint32, state mutable ref data-table-state, draw-cell function from uint32, uint32 to none, height uint32 = 160, row-height uint32 = 32, multiple bool = false
     return rust
         crate::cpui_host::with_ui(|ui| {
             let columns: Vec<_> = columns.as_slice().iter().map(|spec| {
-                let mut column = cpui::TableColumn::new(&spec.title).align(match spec.alignment.as_str() {
-                    "center" => cpui::Align::Center,
-                    "end" => cpui::Align::End,
-                    _ => cpui::Align::Start,
+                let mut column = cpui::TableColumn::new(&spec.title).align(match spec.alignment {
+                    ColumnAlign::Start => cpui::Align::Start,
+                    ColumnAlign::Center => cpui::Align::Center,
+                    ColumnAlign::End => cpui::Align::End,
                 });
                 if spec.width != 0 { column = column.w(spec.width); }
                 if spec.sortable { column = column.sortable(); }

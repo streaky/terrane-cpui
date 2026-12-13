@@ -20,12 +20,12 @@ Enter your name, check **Two at a time**, then press **Add** three times to matc
 
 ## Explore the widget gallery
 
-The [gallery](examples/gallery/src/main.trn) groups the controls by what they do. Try editing a date range, rearranging a list, opening a dialog or drawing on a canvas. Switch pages to compare controls without losing your edits.
+The [gallery](examples/gallery/src/main.trn) groups the controls by what they do. Try editing a date range, rearranging a list, opening a dialog or switching a city skyline from day to night. Switch pages to compare controls without losing your edits.
 
 ```sh
 terrane run examples/gallery
 ```
 
-## Documentation
+## Manual sources (Terrane YAML)
 
-[Getting started](docs/src/records/guides/introduction.yaml) · [Your first window](docs/src/records/tutorials/first-window.yaml) · [Forms](docs/src/records/guides/forms.yaml) · [Testing without a display](docs/src/records/guides/testing.yaml) · [Full manual](docs/src/manual.yaml)
+[Getting started](docs/src/records/guides/introduction.yaml) · [Your first window](docs/src/records/tutorials/first-window.yaml) · [Forms](docs/src/records/guides/forms.yaml) · [Testing without a display](docs/src/records/guides/testing.yaml) · [Manual index](docs/src/manual.yaml)

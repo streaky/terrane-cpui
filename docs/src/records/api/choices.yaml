@@ -22,12 +22,15 @@ documentation:
         Keep the selection in the application model between draws. Pass a writable
         variable or field for `current` or `pressed`; the result is `true` when
         the control changes that value in the current draw.
+        A `caption` can be a string literal or any string expression.
 
-        Controls that take `labels` identify choices by zero-based position. Start
-        a required selection at a valid index. If you reorder or remove options,
-        update the stored indices to match. Create fixed label lists once rather
-        than rebuilding them in every draw. For `radio` and `sidebar-item`, you
-        supply the choice IDs yourself, so those IDs need not be consecutive.
+        Controls that take `labels` borrow a stored list: pass a named variable
+        or field, not a list expression. Create fixed label lists once rather
+        than rebuilding them in every draw. These controls identify choices by
+        zero-based position. Start a required selection at a valid index. If
+        you reorder or remove options, update the stored indices to match.
+        For `radio` and `sidebar-item`, you supply the choice IDs yourself, so
+        those IDs need not be consecutive.
   sections:
     - id: exclusive
       title: Choose exactly one
@@ -40,9 +43,9 @@ documentation:
           target: null
           timeout-ms: null
           source: |-
-            public function radio bool; caption ref string, current mutable ref uint32, choice uint32, enabled bool = true
-            public function radio-group bool; caption ref string, current mutable ref uint32, labels ref list of string, horizontal bool = false
-            public function segmented bool; caption ref string, current mutable ref uint32, labels ref list of string, fill bool = false
+            public function radio bool; caption string, current mutable ref uint32, choice uint32, enabled bool = true
+            public function radio-group bool; caption string, current mutable ref uint32, labels ref list of string, horizontal bool = false
+            public function segmented bool; caption string, current mutable ref uint32, labels ref list of string, fill bool = false
           response: null
           diagnostic: null
           markdown: null
@@ -55,6 +58,25 @@ documentation:
             strip with one selected segment. `fill` expands it to the available
             width. The group captions name the controls for assistive technology;
             draw a separate visible label when needed.
+        - type: example
+          id: density-example
+          title: Name a radio group with a literal
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            from /core/collections import list
+            from /streaky/cpui import radio-group, text
+
+            density-labels = list; 'Comfortable', 'Compact'
+            density uint32 = 0
+            # In a draw, use the stored selection and label list.
+            text; 'Interface density'
+            radio-group; 'Interface density', density, density-labels, horizontal = true
+          response: null
+          diagnostic: null
+          markdown: null
     - id: dropdowns
       title: Choose from a list
       blocks:
@@ -109,9 +131,9 @@ documentation:
           target: null
           timeout-ms: null
           source: |-
-            public function toggle-button bool; caption ref string, pressed mutable ref bool, outline bool = false, enabled bool = true
-            public function toggle-group bool; caption ref string, current mutable ref (uint32|none), labels ref list of string, outline bool = false
-            public function multi-toggle-group bool; caption ref string, current mutable ref list of uint32, labels ref list of string, outline bool = false
+            public function toggle-button bool; caption string, pressed mutable ref bool, outline bool = false, enabled bool = true
+            public function toggle-group bool; caption string, current mutable ref (uint32|none), labels ref list of string, outline bool = false
+            public function multi-toggle-group bool; caption string, current mutable ref list of uint32, labels ref list of string, outline bool = false
           response: null
           diagnostic: null
           markdown: null
@@ -135,8 +157,8 @@ documentation:
           timeout-ms: null
           source: |-
             public function tabs bool; current mutable ref uint32, labels ref list of string, line bool = false, enabled bool = true
-            public function sidebar-item bool; caption ref string, current mutable ref uint32, choice uint32, badge-count uint32|none = none, enabled bool = true
-            public function sidebar-label; caption ref string
+            public function sidebar-item bool; caption string, current mutable ref uint32, choice uint32, badge-count uint32|none = none, enabled bool = true
+            public function sidebar-label; caption string
           response: null
           diagnostic: null
           markdown: null

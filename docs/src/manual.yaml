@@ -28,3 +28,7 @@ navigation:
       - source: records/api/data.yaml
       - source: records/api/popups.yaml
       - source: records/api/layout.yaml
+  - group: Maintenance
+    numbering: none
+    children:
+      - source: records/guides/native-adapters.yaml

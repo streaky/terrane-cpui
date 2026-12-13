@@ -7,9 +7,7 @@ from /streaky/cpui import
 
 private class choices-gallery
     plan uint32 = 0
-    plan-labels list of string = list; 'Personal', 'Team'
     density uint32 = 0
-    density-label string = 'Interface density'
     density-labels list of string = list; 'Comfortable', 'Compact'
 
     format-choice uint32 = 0
@@ -19,31 +17,28 @@ private class choices-gallery
     cities list of string = list; 'Berlin', 'Lisbon', 'Oslo', 'Prague', 'Tallinn', 'Vienna'
 
     pinned bool = false
-    pin-label string = 'Pin note'
     alignment uint32|none = none
-    alignment-label string = 'Text alignment'
     alignment-labels list of string = list; 'Left', 'Center', 'Right'
     styles list of uint32 = list
-    styles-label string = 'Text styles'
     style-labels list of string = list; 'Bold', 'Italic', 'Underline'
     appearance uint32 = 0
-    appearance-label string = 'Appearance'
     appearance-labels list of string = list; 'System', 'Light', 'Dark'
 
     active-tab uint32 = 0
     tab-labels list of string = list; 'Overview', 'Activity', 'Settings'
     folder uint32 = 0
-    sidebar-heading string = 'Mail folders'
-    folder-labels list of string = list; 'Inbox', 'Archive', 'Drafts'
 
     mutable function radios;
         heading; 'Radio choices'
         text; 'Account plan (individual radios)'
-        radio; this.plan-labels[0], this.plan, 0
-        radio; this.plan-labels[1], this.plan, 1
-        text; 'Plan: ' + this.plan-labels[this.plan]
-        text; this.density-label
-        radio-group; this.density-label, this.density, this.density-labels, horizontal = true
+        radio; 'Personal', this.plan, 0
+        radio; 'Team', this.plan, 1
+        if this.plan == 0
+            text; 'Plan: Personal'
+        else
+            text; 'Plan: Team'
+        text; 'Interface density'
+        radio-group; 'Interface density', this.density, this.density-labels, horizontal = true
         text; 'Density: ' + this.density-labels[this.density]
 
     mutable function dropdowns;
@@ -60,23 +55,23 @@ private class choices-gallery
 
     mutable function toggles;
         heading; 'Toggle buttons and segments'
-        toggle-button; this.pin-label, this.pinned, outline = true
+        toggle-button; 'Pin note', this.pinned, outline = true
         if this.pinned
             text; 'The note is pinned.'
         else
             text; 'The note is not pinned.'
         text; 'Text alignment (press again to clear)'
-        toggle-group; this.alignment-label, this.alignment, this.alignment-labels
+        toggle-group; 'Text alignment', this.alignment, this.alignment-labels
         align = this.alignment
         if align != none
             text; 'Alignment: ' + this.alignment-labels[align]
         else
             text; 'Alignment: inherited'
         text; 'Text styles (press any number)'
-        multi-toggle-group; this.styles-label, this.styles, this.style-labels, outline = true
+        multi-toggle-group; 'Text styles', this.styles, this.style-labels, outline = true
         text; this.styles.length + ' styles applied'
         text; 'Appearance (choose exactly one segment)'
-        segmented; this.appearance-label, this.appearance, this.appearance-labels
+        segmented; 'Appearance', this.appearance, this.appearance-labels
         text; 'Appearance: ' + this.appearance-labels[this.appearance]
 
     mutable function navigation;
@@ -88,10 +83,10 @@ private class choices-gallery
             text; 'Activity: track recent workspace updates.'
         else
             text; 'Settings: manage workspace preferences.'
-        sidebar-label; this.sidebar-heading
-        sidebar-item; this.folder-labels[0], this.folder, 0, badge-count = 3
-        sidebar-item; this.folder-labels[1], this.folder, 1
-        sidebar-item; this.folder-labels[2], this.folder, 2, badge-count = 1
+        sidebar-label; 'Mail folders'
+        sidebar-item; 'Inbox', this.folder, 0, badge-count = 3
+        sidebar-item; 'Archive', this.folder, 1
+        sidebar-item; 'Drafts', this.folder, 2, badge-count = 1
         if this.folder == 0
             text; 'Inbox: 3 unread messages.'
         else if this.folder == 1

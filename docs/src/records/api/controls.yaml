@@ -13,7 +13,7 @@ documentation:
   status: complete
   title: Layout and controls
   title-style: text
-  summary: Compose groups, display values and distinguish a click from an edit.
+  summary: Compose groups, display values and distinguish activation from an edit.
   tags: [cpui, api, layout, controls]
   blocks:
     - type: markdown
@@ -76,7 +76,7 @@ documentation:
             short status. `progress` clamps the fraction to the interval from zero
             to one. For a percentage, divide by 100 in floating point first.
     - id: button
-      title: Respond to a click
+      title: Respond to activation
       blocks:
         - type: example
           id: button-api
@@ -92,9 +92,11 @@ documentation:
           markdown: null
         - type: markdown
           markdown: |-
-            A button returns `true` when activated, not while it remains visible.
-            `primary` changes its emphasis. Set `enabled` to `false` to leave an
-            unavailable action visible but inactive.
+            A button returns `true` in the pass that reports activation, such as a
+            click or pressing Space or Enter while it has focus. This is an event,
+            not a value that stays true while the button is visible. `primary`
+            changes its emphasis. Set `enabled` to `false` to leave an unavailable
+            action visible but inactive.
     - id: editors
       title: Edit the model in place
       blocks:
@@ -117,9 +119,10 @@ documentation:
         - type: markdown
           markdown: |-
             Pass a writable variable or field, not a computed value. The result is
-            `true` when the editor changed the variable. Unchecking a checkbox thus
-            returns `true` while writing `false`. `toggle` presents the same operation
-            as a switch.
+            `true` when the editor changed the variable in that pass. Unchecking a
+            checkbox thus returns `true` while writing `false`. The variable holds
+            the state; the return value reports the edit. `toggle` presents the same
+            operation as a switch.
 
             `text-input` is single-line; `text-area` is multiline. A placeholder is a
             hint, not an initial value. Password mode masks the display but leaves

@@ -3,9 +3,8 @@ namespace streaky/cpui
 from /core/collections import list
 from /deps/cpui import Bitmap as native-bitmap, IconName as native-icon-name
 
-# Like the controls in controls.trn, these builders borrow the current Ui
-# until consumed (often at Drop). Keep each builder inside one frame visit
-# until projection can carry those mutable loans through its terminal.
+# [cpui.scoped-builders] Keep display and paragraph builders in one visit
+# until projection can end their Ui loans on consumption, including Drop.
 public function page-title; content string
     rust
         crate::cpui_host::with_ui(|ui| { ui.title(&content); });
@@ -99,7 +98,8 @@ public function icon; name display-icon, size uint32|none = none
         });
 
 public function bitmap-from-rgba native-bitmap|none; width uint32, height uint32, pixels bytes
-    # Transfer owned octets until projection can select Into<Arc<[u8]>>.
+    # [cpui.bitmap-into] Transfer owned bytes until projection can select
+    # Into<Arc<[u8]>> at bitmap construction.
     if width == 0 or height == 0
         return none
     return rust

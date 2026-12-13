@@ -1,6 +1,7 @@
-//! CPUI requires an App with a fresh, invariant Ui borrow on every call.
-//! Keep that borrow inside the synchronous draw scope until projected App
-//! implementations can pass it through Terrane callbacks and child layouts.
+//! `cpui.app-callbacks`: keep each UI and paint borrow inside its own call
+//! until Terrane can implement both `App` methods without retaining a frame.
+//! `cpui.scoped-builders`: child layouts temporarily replace the current UI
+//! and restore the parent when the child callback returns.
 use cpui::{App, Context, Offscreen, Options, Theme, Ui};
 use scoped_tls_hkt::scoped_thread_local;
 use std::cell::RefCell;
@@ -25,6 +26,7 @@ pub fn scope(ui: &mut Ui<'_>, draw: impl FnOnce()) {
 }
 
 pub fn with_ui<R>(mut draw: impl FnMut(&mut Ui<'_>) -> R) -> R {
+    assert!(!BRUSH.is_set(), "CPUI controls cannot run inside a painter");
     assert!(CURRENT.is_set(), "CPUI controls require a draw callback");
     let mut result = None;
     CURRENT.with(|frame| frame.visit(&mut |ui| result = Some(draw(ui))));
@@ -49,6 +51,10 @@ impl BrushTarget for Brush<'_> {
 }
 
 pub fn fill(rect: cpui::Rect, rgb: u32) {
+    assert!(
+        BRUSH.is_set(),
+        "fill-rect requires a canvas or custom-area painter"
+    );
     BRUSH.with(|target| target.fill(rect, cpui::Color::hex(rgb)));
 }
 
@@ -62,7 +68,11 @@ pub fn canvas(width: u32, height: u32, draw: Paint) {
     });
 }
 
-pub fn custom_area(width: u32, height: u32, draw: Paint) {
+pub fn custom_area(width: u32, height: u32, draw: Paint, revision: Option<u64>) {
+    assert!(
+        AREAS.is_set() && !BRUSH.is_set(),
+        "custom-area requires a draw callback outside a painter"
+    );
     let tag = AREAS.with(|areas| {
         let mut areas = areas.borrow_mut();
         let tag = areas.len() as u32;
@@ -70,7 +80,10 @@ pub fn custom_area(width: u32, height: u32, draw: Paint) {
         tag
     });
     with_ui(|ui| {
-        ui.custom_area(tag, width, height);
+        let area = ui.custom_area(tag, width, height);
+        if let Some(revision) = revision {
+            area.revision(revision);
+        }
     });
 }
 

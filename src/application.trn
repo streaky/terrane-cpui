@@ -26,8 +26,8 @@ private function check-size throws ui-error; width uint32, height uint32
     if width == 0 or height == 0
         throw ui-error; 'Window dimensions must be positive'
 
-# The host adapts the synchronous callback to App::ui, whose scoped mutable
-# borrow cannot be implemented by a projected Terrane interface.
+# [cpui.app-callbacks] Both run and preview need a fresh Ui borrow on each
+# call. Keep the host until Terrane can implement App::ui with that lifetime.
 public function run throws ui-error; settings window, draw function to none
     check-size; settings.width, settings.height
     failure string|none = rust

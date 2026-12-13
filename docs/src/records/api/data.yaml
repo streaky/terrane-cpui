@@ -19,21 +19,23 @@ documentation:
     - type: markdown
       markdown: |-
         Import these widgets from `/streaky/cpui` and place them during a draw.
+        The examples that build lists also need `from /core/collections import list`.
         Indices start at zero. Keep selection, page numbers and item order in
         your model across draws; row and cell callbacks only draw the content
         for the current visit. The Data page in the gallery demonstrates all
         seven widgets with persistent state.
   sections:
     - id: virtual-list
-      title: Draw the visible rows of a list
+      title: Draw a window into a list
       blocks:
         - type: markdown
           markdown: |-
             `virtual-list` takes a row count and calls `draw-row` with a row
-            index only when CPUI needs to render that row. Set `height` for the
-            viewport and `row-height` for the fixed-height rows, in logical
-            pixels. The callback can draw several widgets in a `row` or
-            `column`. Do not use it to perform work that must run for every item.
+            index for visible and nearby rows. The first pass can use the window
+            height before the list is measured. Set `height` for the viewport
+            and `row-height` for each fixed-height row, in logical pixels.
+            Do not rely on this callback to visit every row or use it to
+            detect whether a particular row is visible.
         - type: example
           id: visible-rows
           title: Inspect one of a thousand records
@@ -55,11 +57,12 @@ documentation:
           markdown: |-
             `table` takes a list of `data-column`, a row count, a mutable
             `data-table-state`, and a callback receiving the row and column
-            index of each visible cell. Draw any Terrane widget in a cell.
+            indices for cells in visible and nearby rows. Draw any widget in a cell.
             `height` and `row-height` set the viewport and fixed row height.
 
             A column supplies a `title`, optional fixed `width` (zero fills
-            available space), and `alignment` (`'start'`, `'center'`, or `'end'`).
+            available space), and a `column-align` value for `alignment`.
+            Choose `start` (the default), `center` or `end`.
             A `resizable` column remembers its dragged width while the table
             keeps the same widget identity. A `sortable` header cycles through
             ascending, descending, and unsorted. The table reports the chosen
@@ -68,10 +71,11 @@ documentation:
 
             Click or use arrow keys to select a row. Double-click or press Enter
             to activate it; `table` returns that row's index, or `none`. In
-            `multiple` mode, Ctrl-click toggles a row and Shift-click extends
-            selection. `selected-rows` contains the selected indices in that
-            mode, and `selected` is the most recently chosen row. Clear or
-            remap the selection when displayed indices move to different records.
+            `multiple` mode, Ctrl-click toggles a row. Shift-click replaces
+            the selection with the range from the anchor to the clicked row.
+            `selected-rows` contains the selected indices in that mode, and
+            `selected` is the most recently chosen row. Clear or remap the
+            selection when displayed indices move to different records.
         - type: example
           id: report-table
           title: Draw cells from caller data
@@ -82,7 +86,8 @@ documentation:
           source: |-
             # Allocate once outside the draw callback.
             reports = instance data-table-state;
-            files = list; (instance data-column; 'File', width = 160, resizable = true), (instance data-column; 'State')
+            files = list; (instance data-column; 'File', width = 160, resizable = true),
+                (instance data-column; 'State', alignment = (instance column-align::center;))
             names = list; 'overview.pdf', 'expedition.pdf'
             draw-cell = function; index uint32, col uint32
                 if col == 0
@@ -130,8 +135,10 @@ documentation:
             user changed it. Supply the total number of `pages`. `siblings`
             controls the number of nearby page buttons on each side; `simple`
             uses previous/next buttons and a count instead. Set `enabled` to
-            false while navigation must be disabled. If results shrink, keep
-            the page in range before fetching or displaying its records.
+            false while navigation must be disabled. Zero or one page hides
+            the control. Otherwise an out-of-range page displays as the last
+            page. Neither case changes the stored index without user input;
+            keep it in range before fetching records.
     - id: reorderable
       title: Reorder stable items
       blocks:

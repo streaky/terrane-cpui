@@ -2,7 +2,7 @@ namespace app
 
 from /streaky/cpui import
     card, row, heading, text, badge, button, checkbox,
-    virtual-list, table, data-column, data-table-state, tree, data-tree-node,
+    virtual-list, table, data-column, column-align, data-table-state, tree, data-tree-node,
     pagination, reorderable, steps, data-step, breadcrumb
 
 class data-list-demo
@@ -54,8 +54,8 @@ class data-gallery
     function construct;
         this.columns = list;
             (instance data-column; 'File', width = 216, sortable = true, resizable = true),
-            (instance data-column; 'State', alignment = 'center'),
-            (instance data-column; 'Size', sortable = true, alignment = 'end')
+            (instance data-column; 'State', alignment = (instance column-align::center;)),
+            (instance data-column; 'Size', sortable = true, alignment = (instance column-align::end;))
         this.nodes = tree-demo-nodes;
         this.queue = list; 0, 1, 2, 3
         this.step-items = list;
@@ -180,7 +180,7 @@ function make-data-page function to none;
     selection = shared ref (instance data-list-demo;)
     list-panel = function;
         heading; 'Virtual list · 1,000 recordings'
-        text; 'Scroll inside the list and pick a recording. Only visible rows are built.'
+        text; 'Scroll to pick a recording. The list builds rows in and near the viewport.'
         draw-row = function; index uint32
             line = function;
                 current = selection.picked

@@ -50,10 +50,17 @@ documentation:
             `close-window` during drawing to request closure, for example when a
             button is activated.
     - id: scope
-      title: Where controls can run
+      title: Drawing passes and control scope
       blocks:
         - type: markdown
           markdown: |-
+            Each call to the drawing function is a pass. Both `run` and `preview`
+            can call it several times for a single frame while CPUI settles layout
+            and input, up to four passes per frame. Keep unconditional effects
+            idempotent: repeating the same work must not accumulate effects. Use
+            the button's activation result to trigger a one-off action, not the
+            fact that the drawing function ran.
+
             Only call controls on the drawing thread during the callback or a helper
             it calls synchronously. Each layout makes its child area current while
             its child function executes, then restores the parent. Saving a function
@@ -76,11 +83,11 @@ documentation:
           markdown: null
         - type: markdown
           markdown: |-
-            Each call creates a fresh light-themed frame at scale 1. The returned
-            bytes are tightly packed in row order, red, green, blue, alpha. They are
-            not an encoded image. Each side must be between 1 and 8192 pixels and
-            the product must not exceed 16,777,216. The upper bounds apply only to
-            previews. See [[cpui.guide.testing#preview]].
+            Each call renders one frame with a fresh light-themed UI context at
+            scale 1 and no user input. The returned bytes are tightly packed RGBA
+            pixels in row order, not an encoded image. Each side must be between
+            1 and 8192 pixels and the product must not exceed 16,777,216. The upper
+            bounds apply only to previews. See [[cpui.guide.testing#preview]].
     - id: errors
       title: Handle failures
       blocks:
@@ -89,9 +96,11 @@ documentation:
             Both `run` and `preview` reject zero dimensions before drawing. `preview`
             also rejects oversized requests before allocating the target. These
             failures, errors returned by the native event loop and failures to create
-            or size the offscreen target throw `ui-error`. Its `message` contains the
-            reason and `render` returns that same text. Check system font availability
-            if offscreen setup fails.
+            or size the offscreen target throw `ui-error`. With
+            `catch ui-error as failure`, use `failure.message` for the plain
+            reason. The caught value is a Terrane error envelope: its `render`
+            formats a diagnostic with the error type, source context and any
+            cause. Check system font availability if offscreen setup fails.
   see-also:
     - cpui.tutorial.first-window
     - cpui.api.controls

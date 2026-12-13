@@ -2,8 +2,8 @@ namespace streaky/cpui
 
 from /core/collections import list
 
-# These builders borrow the frame, and each gives its child callback a new
-# mutable UI. Keep that reborrow scoped until projected FnOnce supports it.
+# [cpui.scoped-builders] Each container lends its child callback a fresh Ui.
+# Keep the reborrow scoped here until projected FnOnce can enforce that lifetime.
 public function flow; children function to none, gap uint32 = 8
     rust
         crate::cpui_host::with_ui(|ui| {
@@ -91,10 +91,12 @@ public function collapsible; caption string, children function to none, expanded
                 .children(|child| crate::cpui_host::scope(child, || { children(); }));
         });
 
-public function accordion; captions ref list of string, content function from uint32 to none
+public function accordion; captions ref list of string, content function from uint32 to none, initial-section uint32 = 0, expanded bool = true
     rust
         crate::cpui_host::with_ui(|ui| {
-            ui.accordion().default_open(0).children(|group| {
+            let group = ui.accordion();
+            let group = if expanded { group.default_open(initial_section as usize) } else { group };
+            group.children(|group| {
                 for (i, caption) in captions.as_slice().iter().enumerate() {
                     group.item(caption).children(|child| {
                         crate::cpui_host::scope(child, || { content(i as u32); });

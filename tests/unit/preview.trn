@@ -36,6 +36,8 @@ private function expect-invalid-size throws throwable; width uint32, height uint
         preview; width, height, empty-panel
     catch ui-error as failure
         assert-equal-string; failure.message, expected
+        diagnostic = failure.render;
+        assert-equal-bool; (diagnostic.contains; '/streaky/cpui::ui-error: ' + expected), true
         return
     assert-equal-bool; false, true
 

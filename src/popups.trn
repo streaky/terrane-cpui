@@ -64,8 +64,8 @@ private function toast-tone-value native-toast-tone; value toast-tone|none
         case toast-tone::danger
             return native-toast-tone::Danger;
 
-# Keep the trigger response and borrowing builder within the frame visit.
-# The projected child callback cannot yet reborrow Ui with its frame lifetime.
+# [cpui.scoped-builders] Keep trigger responses and popup builders in one
+# visit until projected callbacks can reborrow Ui for just the child scope.
 public function popover; caption string, children function to none, side popup-side|none = none, alignment popup-align|none = none, width uint32|none = none
     placement = popup-side-value; side
     align = popup-align-value; alignment

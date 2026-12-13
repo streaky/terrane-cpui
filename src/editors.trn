@@ -32,9 +32,9 @@ public class calendar-span
         this.start = start
         this.end = end
 
-# Keep the Ui and model loans in one visit until projection can represent
-# CPUI's scoped, consuming Element builders. The numeric editors edit source
-# scalars directly; the others adapt their small value models at the boundary.
+# [cpui.editor-loans] Keep Ui and model loans together until projection
+# releases both at the consuming terminal. Numeric editors update scalars
+# directly; the others convert between Terrane and CPUI value types.
 public function number-input bool; value mutable ref float64, minimum float64, maximum float64, step float64 = 1.0, decimals uint8 = 2, enabled bool = true
     return rust
         crate::cpui_host::with_ui(|ui| {

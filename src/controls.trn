@@ -1,8 +1,8 @@
 namespace streaky/cpui
 
-# A CPUI Element borrows both Ui and (for editors) its value until it is
-# consumed. Keep each builder and terminal inside one frame visit until the
-# projector can represent these simultaneous mutable loans and Drop effects.
+# [cpui.scoped-builders] Keep each Element in one frame visit until projection
+# can consume it through a terminal method or implicit Drop.
+# [cpui.editor-loans] Editors also borrow the model alongside Ui until changed.
 public function heading; content string
     rust
         crate::cpui_host::with_ui(|ui| { ui.heading(&content); });

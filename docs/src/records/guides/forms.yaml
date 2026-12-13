@@ -20,8 +20,9 @@ documentation:
       markdown: |-
         A profile needs a name. A contact address is required only when the user
         requests updates. Store both strings and the checkbox in the model, but
-        create a new `form` inside each draw. That way only visible fields take
-        part in the current decision to enable **Save**.
+        create a fresh `form` on each drawing pass. Only fields drawn in that pass
+        contribute to the validation result that enables **Save**.
+        See [[cpui.api.form]] for the validation methods.
   sections:
     - id: profile
       title: Make the address conditional
@@ -82,12 +83,13 @@ documentation:
           markdown: |-
             Enter a name. **Save** becomes available. Check **Send updates** and leave
             the address empty. The new field shows a message and disables **Save**.
-            Uncheck it without filling in the address. The next form has no address
-            error, so you can save again. Hiding the input does not erase its value.
+            Uncheck it without filling in the address. With no address field to
+            validate, **Save** becomes available again. Hiding the input does not
+            erase its value.
 
-            **Save** copies the name into the model for this session only. Edit the
-            name again and notice that the saved name does not change until you press
-            **Save**. The example neither writes a file nor sends mail.
+            On activation, **Save** copies the name into the model for this session
+            only. Editing the name later does not change the saved name until you
+            activate **Save** again. The example neither writes a file nor sends mail.
     - id: rules
       title: Combine several fields
       blocks:

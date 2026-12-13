@@ -1,0 +1,65 @@
+namespace streaky/cpui
+
+from /core/collections import list
+from /core/errors import throwable
+from /core/testing import assert-equal-bool
+
+private class visible-sections
+    first bool = false
+    second bool = false
+
+function test-accordion-initial-section throws throwable;
+    visible shared ref visible-sections = shared ref (instance visible-sections;)
+    titles = list; 'First', 'Second'
+    content = function; index uint32
+        if index == 0
+            visible.first = true
+        if index == 1
+            visible.second = true
+        text; titles[index]
+    draw = function;
+        accordion; titles, content
+    preview; 320, 200, draw
+    assert-equal-bool; visible.first, true
+    assert-equal-bool; visible.second, false
+
+    visible.first = false
+    second = function;
+        accordion; titles, content, initial-section = 1
+    preview; 320, 200, second
+    assert-equal-bool; visible.first, false
+    assert-equal-bool; visible.second, true
+
+    visible.second = false
+    closed = function;
+        accordion; titles, content, expanded = false
+    preview; 320, 200, closed
+    assert-equal-bool; visible.first, false
+    assert-equal-bool; visible.second, false
+
+private function panel-body;
+    text; 'Inspector'
+
+private class inspector
+    bounds panel-bounds = instance panel-bounds;
+    open bool = false
+
+    mutable function draw;
+        this.open = floating-panel; 'Properties', this.bounds, panel-body
+
+    mutable function position;
+        this.bounds.x = 36.0
+        this.bounds.y = 72.0
+        this.bounds.width = 460.0
+        this.bounds.height = 280.0
+
+function test-fitting-panel-to-small-window-preserves-requested-bounds throws throwable;
+    model shared ref inspector = shared ref (instance inspector;)
+    model.position;
+    draw = function;
+        model.draw;
+    preview; 300, 200, draw
+    actual = model.bounds
+    assert-equal-bool; model.open, true
+    assert-equal-bool; actual.x == 36.0 and actual.y == 72.0, true
+    assert-equal-bool; actual.width == 460.0 and actual.height == 280.0, true

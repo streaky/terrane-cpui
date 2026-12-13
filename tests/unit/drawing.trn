@@ -15,7 +15,7 @@ private function immediate-swatches;
 
 private function deferred-swatches;
     custom-area; 32, 32, red-swatch
-    custom-area; 32, 32, blue-swatch
+    custom-area; 32, 32, blue-swatch, revision = 0
 
 function test-deferred-painters-keep-their-origin-and-color throws throwable;
     direct = preview; 64, 96, immediate-swatches

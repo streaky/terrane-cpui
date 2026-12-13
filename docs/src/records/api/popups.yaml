@@ -73,9 +73,10 @@ documentation:
             A dialog is centered. A drawer rises from the bottom and can be
             dragged down by its handle; its optional `width` sets the content
             width. A sheet sits against the `side` of the window (right by
-            default) and accepts an optional `size` along that side. Both take an
-            optional `description`; sizes are logical pixels. Escape or clicking
-            the scrim closes these panels.
+            default). Its `size` sets how far it extends into the window:
+            width for left or right, height for top or bottom. Both take an
+            optional `description`; sizes are logical pixels. Escape or
+            clicking the scrim closes these panels.
 
             `alert-dialog; identity, title` returns `true` on confirmation and
             closes itself. Pass `description`, `confirm` or `cancel` to tailor the
@@ -144,8 +145,10 @@ documentation:
             `tooltip; caption, description` attaches plain help to a button.
             `tooltip-with; caption, description, children` draws richer help
             and optionally accepts a specific `delay-ms`. Its `description`
-            is still read by assistive technology. Tooltip content is read-only
-            and disappears as the pointer leaves; use a hover card for actions.
+            is still read by assistive technology. A tooltip can stay visible
+            after the pointer leaves if the trigger has keyboard focus. Escape
+            or activating the trigger dismisses it. Tooltip content is
+            read-only; use a hover card for actions.
 
             `hover-card; caption, children` opens an interactive panel while
             the trigger is hovered or has keyboard focus. All three controls

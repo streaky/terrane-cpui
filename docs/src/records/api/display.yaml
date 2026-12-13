@@ -19,9 +19,10 @@ documentation:
     - type: markdown
       markdown: |-
         Import these functions from `/streaky/cpui` and call them in a draw
-        callback. The Text and display page in `examples/gallery` shows all of
-        them together. See [[cpui.api.controls#display]] for `heading`, `text`,
-        `badge` and `progress`.
+        callback. To build lists of runs or avatars, also use
+        `from /core/collections import list`. The gallery's Display page shows
+        these widgets together. See [[cpui.api.controls#display]] for `heading`,
+        `text`, `badge` and `progress`.
   sections:
     - id: typography
       title: Titles, selectable text and rich paragraphs
@@ -56,7 +57,7 @@ documentation:
       blocks:
         - type: markdown
           markdown: |-
-            `alert; content, caption = '', tone = ..., closable = false` shows
+            `alert; content, caption = '', tone = none, closable = false` shows
             a full-width notice. The `display-tone` choices are `neutral`
             (default), `accent`, `success`, `warning` and `danger`. A nonempty
             `caption` adds a bold line. When `closable` is set, the result is

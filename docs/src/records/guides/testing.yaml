@@ -75,14 +75,18 @@ documentation:
           markdown: |-
             For a form test, capture a model in the drawing function and record the
             result of `valid` after drawing the fields. Preview with an empty name,
-            set a name on the same model, then preview again. The first draw should
-            reject the form and the second should accept it. Neither draw should
-            report a click. See `tests/unit/preview.trn` in the package.
+            set a name on the same model, then preview again. After the first preview,
+            the recorded result should be invalid; after the second, it should be
+            valid. Neither preview should report a submit activation. See
+            `tests/unit/preview.trn` in the package.
 
-            `preview` executes the callback, including its side effects. It does not
-            synthesize input or keep a desktop session alive. To test focus, keyboard
-            activation and window closure, run [[cpui.guide.introduction#counter]] on
-            a desktop and use Tab and Space to operate the controls.
+            One preview renders one frame but can execute the drawing function
+            several times. Record the latest result rather than counting passes;
+            writes to the captured model are not rolled back. `preview` does not
+            inject user input or keep window state between calls. To test focus,
+            keyboard activation and closure, open your application or the
+            [[cpui.guide.introduction#counter|counter example]] on a desktop.
+            Use Tab and Space to operate the controls, and close the window.
   see-also:
     - cpui.api.windows
     - cpui.guide.forms

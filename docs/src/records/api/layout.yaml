@@ -79,7 +79,7 @@ documentation:
             public function form-layout; children function to none
             public function labelled-field; caption string, children function to none, hint string = ''
             public function collapsible; caption string, children function to none, expanded bool = false
-            public function accordion; captions ref list of string, content function from uint32 to none
+            public function accordion; captions ref list of string, content function from uint32 to none, initial-section uint32 = 0, expanded bool = true
           response: null
           diagnostic: null
           markdown: null
@@ -87,9 +87,12 @@ documentation:
           markdown: |-
             `form-layout` groups controls with captions supplied by `labelled-field`.
             Use [[cpui.api.form]] separately to validate the values. `collapsible`
-            shows its child when open; `expanded` sets the initial state. `accordion`
-            starts with the first section open and passes the zero-based index of the
-            open section to its content function.
+            uses `expanded` for its initial state. `accordion` initially opens
+            the first section. Set `initial-section` to another zero-based
+            index, or use `expanded = false` to start with all sections closed.
+            The content function receives the index of the section being drawn.
+            During an animation, a pass can visit both the closing section and
+            the one opening in its place.
     - id: panels
       title: Split panes and floating content
       blocks:
@@ -130,17 +133,20 @@ documentation:
           timeout-ms: null
           source: |-
             public function canvas; width uint32, height uint32, paint function to none
-            public function custom-area; width uint32, height uint32, paint function to none
+            public function custom-area; width uint32, height uint32, paint function to none, revision uint64|none = none
             public function fill-rect; x float32, y float32, width float32, height float32, rgb uint32
           response: null
           diagnostic: null
           markdown: null
         - type: markdown
           markdown: |-
-            `canvas` records drawing commands during the draw callback. `custom-area`
-            asks CPUI to invoke the painter later, when the area needs redrawing. The
-            latter can paint more than once or skip a frame. Keep both painters free
-            of model changes and call only drawing primitives inside them.
+            `canvas` records drawing commands during the draw callback.
+            `custom-area` paints later, every frame by default. For expensive
+            drawing, supply a `revision` and change it whenever the picture
+            changes. CPUI can then skip unchanged areas, but moving the area or
+            redrawing overlapping content can still trigger a repaint.
+            Keep painters free of model changes. Calling a control or starting
+            another drawing area inside a painter is a programming error.
 
             `fill-rect` uses coordinates relative to the area's top left and a packed
             RGB integer, with red in the high byte of the low 24 bits. For example,

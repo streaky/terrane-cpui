@@ -1,0 +1,79 @@
+namespace streaky/cpui
+
+from /core/collections import list
+from /core/errors import throwable
+from /core/testing import assert-equal-bool, assert-equal-int
+
+private function cell; index uint32, col uint32
+    text; index + ':' + col
+
+private class report-table
+    state data-table-state = instance data-table-state;
+    rows uint32 = 4
+    opened uint32|none = none
+
+    mutable function draw;
+        columns = list; (instance data-column; 'Name'),
+            (instance data-column; 'Size', sortable = true, alignment = (instance column-align::end;))
+        this.opened = table; columns, this.rows, this.state, cell, multiple = true
+
+    mutable function select;
+        this.state.selected = 3
+        this.state.selected-rows = list; 3, 1, 1
+        this.state.sort-column = 1
+        this.state.descending = true
+
+function test-table-preserves-sort-and-drops-removed-rows throws throwable;
+    model shared ref report-table = shared ref (instance report-table;)
+    model.select;
+    draw = function;
+        model.draw;
+    preview; 400, 240, draw
+    before = model.state
+    active = before.selected
+    assert-equal-bool; active != none, true
+    if active != none
+        assert-equal-int; active, 3
+    assert-equal-int; before.selected-rows.length, 2
+    assert-equal-int; before.selected-rows[0], 1
+    assert-equal-int; before.selected-rows[1], 3
+
+    model.rows = 2
+    preview; 400, 240, draw
+    after = model.state
+    assert-equal-bool; model.opened == none, true
+    assert-equal-bool; after.selected == none, true
+    assert-equal-int; after.selected-rows.length, 1
+    assert-equal-int; after.selected-rows[0], 1
+    order = after.sort-column
+    assert-equal-bool; order != none, true
+    if order != none
+        assert-equal-int; order, 1
+    assert-equal-bool; after.descending, true
+
+private class page-picker
+    page uint32 = 7
+    pages uint32 = 0
+    changed bool = false
+
+    mutable function draw;
+        this.changed = pagination; this.page, this.pages
+
+function test-pagination-fits-the-display-without-rewriting-the-model throws throwable;
+    model shared ref page-picker = shared ref (instance page-picker;)
+    draw = function;
+        model.draw;
+    empty = preview; 400, 80, draw
+    assert-equal-int; model.page, 7
+    model.pages = 1
+    single = preview; 400, 80, draw
+    assert-equal-bool; single == empty, true
+    assert-equal-int; model.page, 7
+    model.pages = 3
+    beyond = preview; 400, 80, draw
+    assert-equal-bool; beyond != empty, true
+    assert-equal-bool; model.changed, false
+    assert-equal-int; model.page, 7
+    model.page = 2
+    last = preview; 400, 80, draw
+    assert-equal-bool; last == beyond, true

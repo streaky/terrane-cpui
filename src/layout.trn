@@ -1,7 +1,7 @@
 namespace streaky/cpui
 
-# The child borrow exists only during CPUI's FnOnce. Re-enter the frame
-# scope for that exact interval so nested components can use ordinary calls.
+# [cpui.scoped-builders] Re-enter the frame scope for each child until
+# projection can restrict its Ui borrow to CPUI's FnOnce callback.
 public function column; children function to none, gap uint32 = 8, padding uint32 = 0
     rust
         crate::cpui_host::with_ui(|ui| {

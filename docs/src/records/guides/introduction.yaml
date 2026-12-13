@@ -19,9 +19,10 @@ documentation:
     - type: markdown
       markdown: |-
         `streaky/cpui` draws a native window on the CPU. Your Terrane program owns
-        its data and describes the controls to show each time the window draws.
-        A button reports a click where you draw it. An editor writes straight to
-        your variable. You do not need a separate event dispatcher or Rust code.
+        its data; the drawing function describes the controls from that data on
+        each pass. A button reports activation where you draw it, and an editor
+        writes straight to your variable. You do not need a separate event
+        dispatcher or Rust code.
 
         This experimental package supports single-window applications on Linux.
         It uses CPUI 0.3 and exposes a selection of its controls. Install system
