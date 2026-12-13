@@ -6,7 +6,7 @@ from /streaky/cpui import
 
 class counter
     name string = ''
-    count int = 0
+    count uint8 = 0
     double-step bool = false
 
     mutable function controls;
