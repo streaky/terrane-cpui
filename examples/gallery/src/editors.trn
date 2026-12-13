@@ -1,0 +1,121 @@
+namespace app
+
+from /streaky/cpui import
+    heading, text, button, card, keyed, number-input, range-slider, color-picker,
+    time-input, date-picker, date-range-picker, calendar, calendar-range,
+    rgba-color, clock-time, calendar-date, calendar-span
+
+function editor-two-digits string; value uint8
+    if value < 10
+        return '0' + value
+    return '' + value
+
+function editor-date-label string; value ref calendar-date
+    return '' + value.year + '-' + (editor-two-digits; value.month) + '-' + (editor-two-digits; value.day)
+
+function editor-span-label string; value ref calendar-span
+    return (editor-date-label; value.start) + ' to ' + (editor-date-label; value.end)
+
+class editors-state
+    rate float64 = 1.5
+    low float64 = 150.0
+    high float64 = 450.0
+    accent rgba-color = instance rgba-color; {
+        red = 38
+        green = 99
+        blue = 235
+        alpha = 192 }
+    alarm clock-time|none = none
+    deadline calendar-date|none = none
+    travel calendar-span|none = none
+    visit calendar-date|none = instance calendar-date; 2026, 3, 9
+    stay calendar-span|none = instance calendar-span;
+        (instance calendar-date; 2026, 3, 10), (instance calendar-date; 2026, 3, 14)
+
+    mutable function numbers;
+        heading; 'Numbers'
+        text; 'Hourly rate · type a number or step by 0.25'
+        number-input; this.rate, 0.0, 10.0, step = 0.25
+        text; 'Rate: ' + this.rate + ' per hour'
+        text; 'Budget · drag either thumb in steps of 50'
+        range-slider; this.low, this.high, 0.0, 1000.0, step = 50.0
+        text; 'Budget: ' + this.low + ' to ' + this.high
+
+    mutable function color-and-time;
+        heading; 'Color and time'
+        text; 'Accent color · open the swatch to adjust hue and opacity'
+        color-picker; this.accent, opacity = true
+        text; 'RGBA: ' + this.accent.red + ', ' + this.accent.green + ', ' + this.accent.blue + ', ' + this.accent.alpha
+        text; 'Alarm · type the time or step the minutes by 15'
+        time-input; this.alarm, step = 15
+        alarm = this.alarm
+        if alarm != none
+            text; 'Alarm: ' + (editor-two-digits; alarm.hour) + ':' + (editor-two-digits; alarm.minute)
+        else
+            text; 'Alarm: not set'
+
+    mutable function date-popups;
+        heading; 'Date pickers'
+        text; 'Deadline · choose one day'
+        date-picker; this.deadline, 'Choose a deadline'
+        deadline = this.deadline
+        if deadline != none
+            text; 'Deadline: ' + (editor-date-label; deadline)
+        else
+            text; 'Deadline: not set'
+        text; 'Travel dates · choose both ends of the trip'
+        date-range-picker; this.travel, 'Choose travel dates'
+        travel = this.travel
+        if travel != none
+            text; 'Trip: ' + (editor-span-label; travel)
+        else
+            text; 'Trip: not set'
+        if button; 'Clear deadline and trip', enabled = deadline != none or travel != none
+            this.deadline = none
+            this.travel = none
+
+    mutable function single-calendar;
+        heading; 'Calendar'
+        text; 'Site visit · select a day or navigate to another month'
+        calendar; this.visit
+        visit = this.visit
+        if visit != none
+            text; 'Visit: ' + (editor-date-label; visit)
+
+    mutable function span-calendar;
+        heading; 'Calendar range'
+        text; 'Stay · drag between days or choose them one at a time'
+        calendar-range; this.stay
+        stay = this.stay
+        if stay != none
+            text; 'Stay: ' + (editor-span-label; stay)
+
+function make-editors-page function to none;
+    state shared ref editors-state = shared ref (instance editors-state;)
+    numbers = function;
+        state.numbers;
+    color-and-time = function;
+        state.color-and-time;
+    date-popups = function;
+        state.date-popups;
+    single-calendar = function;
+        state.single-calendar;
+    span-calendar = function;
+        state.span-calendar;
+    numeric-section = function;
+        card; numbers
+    color-section = function;
+        card; color-and-time
+    popup-section = function;
+        card; date-popups
+    single-section = function;
+        card; single-calendar
+    range-section = function;
+        card; span-calendar
+    page = function;
+        keyed; 'numeric-editors', numeric-section
+        keyed; 'color-time-editors', color-section
+        keyed; 'date-picker-editors', popup-section
+        keyed; 'single-calendar-editor', single-section
+        keyed; 'range-calendar-editor', range-section
+    return page

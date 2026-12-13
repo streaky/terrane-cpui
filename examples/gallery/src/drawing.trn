@@ -1,0 +1,39 @@
+namespace app
+
+from /streaky/cpui import heading, text, button, canvas, custom-area, fill-rect, separator
+
+# The same drawing commands can be recorded now or painted later by CPUI.
+private function skyline; dusk bool
+    sky uint32 = 13230073
+    ink uint32 = 3095945
+    if dusk
+        sky = 2235712
+        ink = 9039312
+    fill-rect; 0.0, 0.0, 360.0, 112.0, sky
+    fill-rect; 268.0, 18.0, 28.0, 28.0, 16763000
+    fill-rect; 0.0, 86.0, 360.0, 26.0, ink
+    fill-rect; 20.0, 50.0, 44.0, 36.0, ink
+    fill-rect; 70.0, 24.0, 38.0, 62.0, ink
+    fill-rect; 112.0, 66.0, 60.0, 20.0, ink
+    fill-rect; 198.0, 55.0, 45.0, 31.0, ink
+    fill-rect; 300.0, 72.0, 60.0, 14.0, ink
+
+class palette
+    dusk bool = false
+
+function make-drawing-page function to none;
+    colors shared ref palette = shared ref (instance palette;)
+    paint = function;
+        skyline; colors.dusk
+    return function;
+        heading; 'Custom drawing'
+        text; 'Both views draw the same skyline with filled rectangles.'
+        if button; 'Switch day / night', primary = true
+            colors.dusk = not colors.dusk
+        separator;
+        heading; 'Canvas'
+        text; 'Record drawing commands while building the interface.'
+        canvas; 360, 112, paint
+        heading; 'Custom area'
+        text; 'Paint directly into the frame when CPUI redraws this area.'
+        custom-area; 360, 112, paint

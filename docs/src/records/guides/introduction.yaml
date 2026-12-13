@@ -53,6 +53,28 @@ documentation:
             and compare the updates in `controls` with the reads in `status`.
 
             Without a display, start with [[cpui.guide.testing]].
+    - id: gallery
+      title: Explore the widget gallery
+      blocks:
+        - type: example
+          id: launch-gallery
+          title: Run from the CPUI package root
+          language: sh
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            terrane run examples/gallery
+          response: null
+          diagnostic: null
+          markdown: null
+        - type: markdown
+          markdown: |-
+            Choose a page to try the controls from the CPUI 0.3 catalog.
+            The gallery keeps the models alive as you move between pages.
+            Start with [[cpui.api.display]] or [[cpui.api.choices]], then try
+            [[cpui.api.editors]], [[cpui.api.data]] and [[cpui.api.popups]].
+            The layout and drawing examples use [[cpui.api.layout]].
     - id: dependency
       title: Set up a sibling application
       blocks:

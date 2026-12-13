@@ -1,0 +1,144 @@
+format: 1
+id: cpui.api.display
+kind: topic
+surface: null
+lifecycle:
+  status: current
+  stability: experimental
+  since: "unversioned"
+  deprecated-since: null
+  removed-in: null
+  replacement: null
+documentation:
+  status: complete
+  title: Text and display
+  title-style: text
+  summary: Show styled paragraphs, notices, bitmaps, people and loading states.
+  tags: [cpui, api, display]
+  blocks:
+    - type: markdown
+      markdown: |-
+        Import these functions from `/streaky/cpui` and call them in a draw
+        callback. The Text and display page in `examples/gallery` shows all of
+        them together. See [[cpui.api.controls#display]] for `heading`, `text`,
+        `badge` and `progress`.
+  sections:
+    - id: typography
+      title: Titles, selectable text and rich paragraphs
+      blocks:
+        - type: markdown
+          markdown: |-
+            Use `page-title; content` for a page title and `selectable-text; content`
+            for body copy the user can select. `rich-text; runs, selectable = true`
+            displays a list of `rich-run` values in a single wrapping paragraph.
+            Choose `plain`, `bold`, `italic`, `code`, `link` or `tag`. Runs are
+            joined without adding spaces. The result is the zero-based index of
+            the activated link or tag in the full list, or `none`. Use that result
+            to update your model or perform the action; a run does not open a URL.
+        - type: example
+          id: paragraph-action
+          title: Offer an action inline
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            page-title; 'Notes'
+            runs = list; (instance rich-run::plain; content = 'Read the '), (instance rich-run::link; content = 'details')
+            activated = rich-text; runs
+            if activated != none
+                show-details = true
+          response: null
+          diagnostic: null
+          markdown: null
+    - id: feedback
+      title: Notices, keycaps and status
+      blocks:
+        - type: markdown
+          markdown: |-
+            `alert; content, caption = '', tone = ..., closable = false` shows
+            a full-width notice. The `display-tone` choices are `neutral`
+            (default), `accent`, `success`, `warning` and `danger`. A nonempty
+            `caption` adds a bold line. When `closable` is set, the result is
+            `true` on dismissal. Stop drawing the notice to keep it dismissed.
+
+            `kbd; key` draws a keycap label such as `'Tab'`; it does not bind a
+            shortcut. `icon; name, size = none` draws a built-in `display-icon`
+            in the inherited text color. Available names are `check`, `file`,
+            `folder`, `info`, `lock`, `search`, `star`, `trash` and `warning`.
+            Set `size` in logical pixels, or omit it to follow the current text size.
+        - type: example
+          id: dismiss-alert
+          title: Dismiss a notice
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            if show-notice
+                if alert; 'Your work is saved.', 'Draft saved', tone = (instance display-tone::success;), closable = true
+                    show-notice = false
+          response: null
+          diagnostic: null
+          markdown: null
+    - id: images
+      title: Bitmaps and avatars
+      blocks:
+        - type: markdown
+          markdown: |-
+            `bitmap-from-rgba; width, height, pixels` takes tightly packed,
+            unpremultiplied RGBA8 bytes in row order. It returns `none` for zero
+            dimensions or an inconsistent byte count. Create the bitmap once
+            and reuse it across frames. No draw callback is needed to construct it.
+
+            `image; picture, alt = '', width = none, height = none` draws that
+            bitmap. Dimensions are in logical pixels and default to the bitmap's
+            dimensions. When resizing, preserve the aspect ratio in the supplied
+            dimensions. Supply `alt` for informative images and omit it for
+            purely decorative images.
+
+            `avatar; name, picture = none, size = none` uses the person's initials
+            unless you supply a bitmap, which is cropped to a circle. Use
+            `avatar-group; children, max-visible = none` to overlap avatars. The
+            callback draws the avatars immediately; keep their sizes equal. A
+            limit adds a `+N` counter for the remaining people.
+        - type: example
+          id: embedded-bitmap
+          title: Create a tiny bitmap and draw it at an enlarged size
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            # At startup, create a red pixel and a blue pixel.
+            picture = bitmap-from-rgba; 2, 1, b'\xff\x00\x00\xff\x00\x00\xff\xff'
+            draw = function;
+                if picture != none
+                    image; picture, 'Red and blue swatches', width = 80, height = 40
+          response: null
+          diagnostic: null
+          markdown: null
+    - id: placeholders
+      title: Distinguish loading from empty content
+      blocks:
+        - type: markdown
+          markdown: |-
+            Use `spinner; size = none` for work of unknown duration, and
+            `skeleton; width = none, height = none, round = false` to reserve
+            space in the shape of content still loading. An unsized skeleton
+            fills its container's width and has the height of a line of text.
+            Both redraw while animated; show them only while needed. With a known
+            fraction, use `progress; fraction` instead, as in the gallery's slider
+            example.
+
+            `empty; caption, description = '', glyph = none, actions = none` shows
+            an empty state rather than work in progress. Give it an optional
+            `display-icon` and an action callback such as a button that adds the
+            first item. The callback draws immediately, below the description.
+  see-also:
+    - cpui.api.controls
+    - cpui.api.windows
+provenance:
+  specification: []
+  conformance: []
+  compiler: null

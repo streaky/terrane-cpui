@@ -18,6 +18,14 @@ terrane run examples/counter
 
 Enter your name, check **Two at a time**, then press **Add** three times to match the illustration above. **Reset** clears the count but keeps your name and step size.
 
+## Explore the widget gallery
+
+The [gallery](examples/gallery/src/main.trn) groups the controls by what they do. Try editing a date range, rearranging a list, opening a dialog or drawing on a canvas. Switch pages to compare controls without losing your edits.
+
+```sh
+terrane run examples/gallery
+```
+
 ## Documentation
 
 [Getting started](docs/src/records/guides/introduction.yaml) · [Your first window](docs/src/records/tutorials/first-window.yaml) · [Forms](docs/src/records/guides/forms.yaml) · [Testing without a display](docs/src/records/guides/testing.yaml) · [Full manual](docs/src/manual.yaml)

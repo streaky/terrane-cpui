@@ -1,0 +1,126 @@
+format: 1
+id: cpui.api.editors
+kind: topic
+surface: null
+lifecycle:
+  status: current
+  stability: experimental
+  since: "unversioned"
+  deprecated-since: null
+  removed-in: null
+  replacement: null
+documentation:
+  status: complete
+  title: Number, color and date editors
+  title-style: text
+  summary: Edit application-owned numbers, colors, times, dates and date ranges.
+  tags: [cpui, api, controls, editors]
+  blocks:
+    - type: markdown
+      markdown: |-
+        Import these controls from `/streaky/cpui` and call them during a draw.
+        Pass persistent model fields by mutable reference. Each control returns
+        whether it changed the model during this draw, so read dependent values
+        after the call. Pass `enabled = false` to show a control without editing.
+        If controls change position or are drawn from a list, use `keyed` with a
+        stable identity to preserve focus, in-progress selections and popup state.
+  sections:
+    - id: numbers
+      title: Edit a number or numeric range
+      blocks:
+        - type: markdown
+          markdown: |-
+            `number-input` edits a `float64` between the supplied bounds. Type a
+            value or use the buttons and arrow keys. The buttons and keys step by
+            `step` (default `1.0`); the field displays `decimals` places (default
+            `2`). `range-slider` edits two distinct `float64` values. Its thumbs
+            cannot cross; set `step` to a positive value to snap them to increments
+            from the minimum, or leave it at `0.0` for continuous movement.
+        - type: example
+          id: numeric-editors
+          title: Draw number and range editors
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            number-input; state.rate, 0.0, 10.0, step = 0.25
+            range-slider; state.low, state.high, 0.0, 1000.0, step = 50.0
+            text; 'Budget: ' + state.low + ' to ' + state.high
+          response: null
+          diagnostic: null
+          markdown: null
+    - id: color-time
+      title: Edit a color or time of day
+      blocks:
+        - type: markdown
+          markdown: |-
+            `color-picker` edits an `rgba-color` with `red`, `green`, `blue` and
+            `alpha` channels from `0` to `255`. A default color is opaque black.
+            Enable `opacity = true` to edit alpha as well as RGB. Otherwise the
+            original alpha is preserved.
+
+            `time-input` takes a `clock-time|none`. `clock-time` stores `hour`
+            (0–23) and `minute` (0–59) and has no date or time zone. A partially
+            entered time is `none`. `step` sets the minute increment for buttons
+            and keys; a user can still type any minute. An invalid input model is
+            shown as unset until the user makes an edit.
+        - type: example
+          id: color-time-editors
+          title: Draw a swatch and a time field
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            color-picker; state.accent, opacity = true
+            text; 'Alpha: ' + state.accent.alpha
+            time-input; state.alarm, step = 15
+            alarm = state.alarm
+            if alarm != none
+                text; 'Hour on the 24-hour clock: ' + alarm.hour
+          response: null
+          diagnostic: null
+          markdown: null
+    - id: calendars
+      title: Edit a calendar date or range
+      blocks:
+        - type: markdown
+          markdown: |-
+            `calendar-date` stores `year` (1–9999), `month` (1–12) and `day`
+            (1–31, as allowed by the month and year). `calendar-span` stores a
+            `start` and `end`, both `calendar-date` values. Date models have no
+            time or time zone. Use `none` for no selection. An invalid date or
+            span is shown as unset until the user makes an edit.
+
+            `date-picker` and `calendar` edit `calendar-date|none`.
+            `date-range-picker` and `calendar-range` edit `calendar-span|none`.
+            A picker opens a calendar popup and supports custom `placeholder`
+            text when unset; a calendar is always inline. To pick a range, drag
+            between two days or select them with two clicks. The model updates
+            only when both ends are chosen, with the earlier day in `start`.
+        - type: example
+          id: date-editors
+          title: Draw inline calendars and popup pickers
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            date-picker; state.deadline, 'Choose a deadline'
+            date-range-picker; state.trip, 'Choose travel dates'
+            calendar; state.visit
+            calendar-range; state.stay
+            visit = state.visit
+            if visit != none
+                text; 'Visit year: ' + visit.year
+          response: null
+          diagnostic: null
+          markdown: null
+  see-also:
+    - cpui.api.controls
+    - cpui.api.form
+provenance:
+  specification: []
+  conformance: []
+  compiler: null

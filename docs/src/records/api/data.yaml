@@ -1,0 +1,199 @@
+format: 1
+id: cpui.api.data
+kind: topic
+surface: null
+lifecycle:
+  status: current
+  stability: experimental
+  since: "unversioned"
+  deprecated-since: null
+  removed-in: null
+  replacement: null
+documentation:
+  status: complete
+  title: Data and navigation
+  title-style: text
+  summary: Render lists, tables and trees; reorder items or navigate pages, steps and paths.
+  tags: [cpui, api, list, table, tree, navigation]
+  blocks:
+    - type: markdown
+      markdown: |-
+        Import these widgets from `/streaky/cpui` and place them during a draw.
+        Indices start at zero. Keep selection, page numbers and item order in
+        your model across draws; row and cell callbacks only draw the content
+        for the current visit. The Data page in the gallery demonstrates all
+        seven widgets with persistent state.
+  sections:
+    - id: virtual-list
+      title: Draw the visible rows of a list
+      blocks:
+        - type: markdown
+          markdown: |-
+            `virtual-list` takes a row count and calls `draw-row` with a row
+            index only when CPUI needs to render that row. Set `height` for the
+            viewport and `row-height` for the fixed-height rows, in logical
+            pixels. The callback can draw several widgets in a `row` or
+            `column`. Do not use it to perform work that must run for every item.
+        - type: example
+          id: visible-rows
+          title: Inspect one of a thousand records
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            draw-row = function; index uint32
+                text; 'Record ' + (index + 1)
+            virtual-list; 1000, draw-row, height = 160, row-height = 28
+          response: null
+          diagnostic: null
+          markdown: null
+    - id: table
+      title: Select, sort and resize a table
+      blocks:
+        - type: markdown
+          markdown: |-
+            `table` takes a list of `data-column`, a row count, a mutable
+            `data-table-state`, and a callback receiving the row and column
+            index of each visible cell. Draw any Terrane widget in a cell.
+            `height` and `row-height` set the viewport and fixed row height.
+
+            A column supplies a `title`, optional fixed `width` (zero fills
+            available space), and `alignment` (`'start'`, `'center'`, or `'end'`).
+            A `resizable` column remembers its dragged width while the table
+            keeps the same widget identity. A `sortable` header cycles through
+            ascending, descending, and unsorted. The table reports the chosen
+            order in `state.sort-column` and `state.descending`; use those
+            fields to order the data before drawing the next frame.
+
+            Click or use arrow keys to select a row. Double-click or press Enter
+            to activate it; `table` returns that row's index, or `none`. In
+            `multiple` mode, Ctrl-click toggles a row and Shift-click extends
+            selection. `selected-rows` contains the selected indices in that
+            mode, and `selected` is the most recently chosen row. Clear or
+            remap the selection when displayed indices move to different records.
+        - type: example
+          id: report-table
+          title: Draw cells from caller data
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            # Allocate once outside the draw callback.
+            reports = instance data-table-state;
+            files = list; (instance data-column; 'File', width = 160, resizable = true), (instance data-column; 'State')
+            names = list; 'overview.pdf', 'expedition.pdf'
+            draw-cell = function; index uint32, col uint32
+                if col == 0
+                    text; names[index]
+                else
+                    badge; 'Ready'
+            # In the draw callback, retain reports across frames.
+            opened = table; files, 2, reports, draw-cell
+          response: null
+          diagnostic: null
+          markdown: null
+    - id: tree
+      title: Browse a tree
+      blocks:
+        - type: markdown
+          markdown: |-
+            `tree` takes a list of root `data-tree-node` values and a mutable
+            `uint32|none` containing the selected identity. Each node has an
+            `identity`, `title`, and optional child nodes. Use a distinct,
+            stable identity for each node instead of its current display
+            index. Nonempty children make an expandable branch; set
+            `initially-open` to show them on its first draw. Click a label to
+            select it or navigate using arrow keys when the tree has focus.
+        - type: example
+          id: folder-tree
+          title: Show a single expandable folder
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            contents = list; (instance data-tree-node; 2, 'Notes.md')
+            roots = list; (instance data-tree-node; 1, 'Workspace', contents, initially-open = true)
+            picked uint32|none = none
+            tree; roots, picked
+          response: null
+          diagnostic: null
+          markdown: null
+    - id: pagination
+      title: Navigate result pages
+      blocks:
+        - type: markdown
+          markdown: |-
+            `pagination` edits the zero-based `page` and returns whether the
+            user changed it. Supply the total number of `pages`. `siblings`
+            controls the number of nearby page buttons on each side; `simple`
+            uses previous/next buttons and a count instead. Set `enabled` to
+            false while navigation must be disabled. If results shrink, keep
+            the page in range before fetching or displaying its records.
+    - id: reorderable
+      title: Reorder stable items
+      blocks:
+        - type: markdown
+          markdown: |-
+            `reorderable` mutates a list of distinct `uint32` identities and
+            returns true when their order changes. Look up each item by its
+            identity in `draw-item` so its content follows the item when it
+            moves. Users can drag an item, or focus it and use Alt with the
+            arrow keys. Specify `gap` in logical pixels and set `horizontal`
+            for a row instead of a column.
+        - type: example
+          id: queue-order
+          title: Change the queue without changing record identities
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            order list of uint32 = list; 0, 1, 2
+            tasks = list; 'Collect files', 'Review metadata', 'Publish'
+            draw-item = function; identity uint32
+                text; tasks[identity]
+            reorderable; order, draw-item
+          response: null
+          diagnostic: null
+          markdown: null
+    - id: steps-and-breadcrumb
+      title: Show progress and navigate a path
+      blocks:
+        - type: markdown
+          markdown: |-
+            `steps` displays `data-step` items with a `title` and optional
+            `description`. Items before `current` are completed; setting it
+            to the number of items completes the entire sequence. Set
+            `vertical` for a column. Handle workflow actions outside this
+            display, for example with Next and Previous buttons.
+
+            `breadcrumb` displays `labels` up to and including `current`.
+            The last displayed label is the current location, not a link.
+            Earlier labels are links, and the widget returns the clicked
+            index or `none`. Update the location in your model to navigate.
+        - type: example
+          id: breadcrumb-path
+          title: Return to an ancestor folder
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            locations = list; 'Workspace', 'Projects', 'Expedition'
+            current uint32 = 2
+            parent = breadcrumb; locations, current
+            if parent != none
+                current = parent
+          response: null
+          diagnostic: null
+          markdown: null
+  see-also:
+    - cpui.api.controls
+    - cpui.api.form
+provenance:
+  specification: []
+  conformance: []
+  compiler: null

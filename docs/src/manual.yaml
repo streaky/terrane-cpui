@@ -22,3 +22,9 @@ navigation:
       - source: records/api/windows.yaml
       - source: records/api/controls.yaml
       - source: records/api/form.yaml
+      - source: records/api/display.yaml
+      - source: records/api/choices.yaml
+      - source: records/api/editors.yaml
+      - source: records/api/data.yaml
+      - source: records/api/popups.yaml
+      - source: records/api/layout.yaml

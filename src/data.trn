@@ -1,0 +1,166 @@
+namespace streaky/cpui
+
+# CPUI owns the viewport and lends a child Ui only for each visible row.
+# Keep the loan in the scoped host until projection can express it as a callback.
+public function virtual-list; count uint32, draw-row function from uint32 to none, height uint32 = 144, row-height uint32 = 32
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            ui.list(count as usize).h(height).row_height(row_height).bordered().rounded_md()
+                .show(|child, index| crate::cpui_host::scope(child, || { draw_row(index as u32); }));
+        });
+
+public class data-column
+    title string = ''
+    width uint32 = 0
+    sortable bool = false
+    resizable bool = false
+    alignment string = 'start'
+
+    function construct; title string, width uint32 = 0, sortable bool = false, resizable bool = false, alignment string = 'start'
+        this.title = title
+        this.width = width
+        this.sortable = sortable
+        this.resizable = resizable
+        this.alignment = alignment
+
+public class data-table-state
+    selected uint32|none = none
+    selected-rows list of uint32 = list;
+    sort-column uint32|none = none
+    descending bool = false
+
+# Native TableRow and its cell Ui are both short-lived loans. Adapt those
+# callbacks and CPUI's native index, sort and set types in one widget visit.
+# Row order remains the caller's responsibility; this only reports the sort.
+public function table uint32|none; columns ref list of data-column, count uint32, state mutable ref data-table-state, draw-cell function from uint32, uint32 to none, height uint32 = 160, row-height uint32 = 32, multiple bool = false
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            let columns: Vec<_> = columns.as_slice().iter().map(|spec| {
+                let mut column = cpui::TableColumn::new(&spec.title).align(match spec.alignment.as_str() {
+                    "center" => cpui::Align::Center,
+                    "end" => cpui::Align::End,
+                    _ => cpui::Align::Start,
+                });
+                if spec.width != 0 { column = column.w(spec.width); }
+                if spec.sortable { column = column.sortable(); }
+                if spec.resizable { column = column.resizable(); }
+                column
+            }).collect();
+            let mut selected = state.selected.map(|index| index as usize);
+            let mut sort = state.sort_column.map(|column| {
+                if state.descending { cpui::Sort::descending(column as usize) }
+                else { cpui::Sort::ascending(column as usize) }
+            });
+            let mut selection = std::collections::BTreeSet::new();
+            let mut table = ui.table(&columns, count as usize).h(height).row_height(row_height)
+                .selected(&mut selected).sort(&mut sort);
+            if multiple {
+                selection.extend(state.selected_rows.as_slice().iter().map(|&index| index as usize));
+                table = table.selection(&mut selection);
+            }
+            let response = table.show(|row, index| {
+                for column in 0..columns.len() {
+                    row.cell(|child| crate::cpui_host::scope(child, || { draw_cell(index as u32, column as u32); }));
+                }
+            });
+            state.selected = selected.map(|index| index as u32);
+            if multiple && !selection.iter().copied().eq(state.selected_rows.as_slice().iter().map(|&index| index as usize)) {
+                state.selected_rows = terrane_collection_support::List::new(
+                    selection.into_iter().map(|index| index as u32).collect()
+                );
+            }
+            state.sort_column = sort.map(|sort| sort.column as u32);
+            state.descending = sort.is_some_and(|sort| sort.direction == cpui::SortDirection::Descending);
+            response.activated().map(|index| index as u32)
+        })
+
+public class data-tree-node
+    identity uint32 = 0
+    title string = ''
+    children list of data-tree-node = list;
+    initially-open bool = false
+
+    function construct; identity uint32, title string, children (list of data-tree-node)|none = none, initially-open bool = false
+        this.identity = identity
+        this.title = title
+        if children != none
+            this.children = children
+        this.initially-open = initially-open
+
+# Keep recursive TreeUi reborrows in CPUI's synchronous children terminals.
+# Borrow the caller's node storage throughout rather than copying subtrees.
+public function tree; nodes ref list of data-tree-node, selected mutable ref (uint32|none)
+    rust
+        fn level<N>(tree: &mut cpui::TreeUi<'_, '_, u32>, nodes: &[N],
+                    parts: impl for<'n> Fn(&'n N) -> (u32, &'n str, &'n [N], bool) + Copy) {
+            for node in nodes {
+                let (identity, title, children, initially_open) = parts(node);
+                let item = tree.item(identity, title);
+                if children.is_empty() {
+                    item.show();
+                } else {
+                    item.default_open(initially_open).children(|tree| level(tree, children, parts));
+                }
+            }
+        }
+        crate::cpui_host::with_ui(|ui| {
+            ui.tree(selected).children(|tree| level(tree, nodes.as_slice(), |node| {
+                (node.identity, node.title.as_str(), node.children.as_slice(), node.initially_open)
+            }));
+        });
+
+public function pagination bool; page mutable ref uint32, pages uint32, siblings uint32 = 1, simple bool = false, enabled bool = true
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            let mut index = *page as usize;
+            let control = ui.pagination(&mut index, pages as usize).siblings(siblings as usize).disabled(!enabled);
+            let changed = (if simple { control.simple() } else { control }).changed();
+            *page = index as u32;
+            changed
+        })
+
+public function reorderable bool; identities mutable ref list of uint32, draw-item function from uint32 to none, gap uint32 = 4, horizontal bool = false
+    # Reorder the model's own slice while lending the child UI for each item.
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            let items = ui.reorderable(identities.make_unique(), |identity| *identity).w_fill().gap(gap);
+            (if horizontal { items.row() } else { items })
+                .show(|child, identity, _| crate::cpui_host::scope(child, || { draw_item(*identity); })).is_some()
+        })
+
+public class data-step
+    title string = ''
+    description string = ''
+
+    function construct; title string, description string = ''
+        this.title = title
+        this.description = description
+
+# The step and breadcrumb builders are bound to the scoped parent Ui. Consume
+# all borrowed child builders before returning to the Terrane draw callback.
+public function steps; items ref list of data-step, current uint32, vertical bool = false
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            let steps = ui.steps(current as usize);
+            (if vertical { steps.vertical() } else { steps }).children(|rail| {
+                for item in items.as_slice() {
+                    let step = rail.item(&item.title);
+                    if !item.description.is_empty() { step.description(&item.description); }
+                }
+            });
+        });
+
+public function breadcrumb uint32|none; labels ref list of string, current uint32
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            let labels = labels.as_slice();
+            let last = (current as usize).min(labels.len().saturating_sub(1));
+            ui.breadcrumb().children(|path| {
+                let mut picked = None;
+                for (index, title) in labels.iter().take(last + 1).enumerate() {
+                    if index == last { path.current(title); }
+                    else if path.item(title).clicked() { picked = Some(index as u32); }
+                }
+                picked
+            })
+        })

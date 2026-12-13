@@ -1,0 +1,26 @@
+namespace streaky/cpui
+
+from /core/errors import throwable
+from /core/testing import assert-equal-bool
+
+private function red-swatch;
+    fill-rect; 0.0, 0.0, 32.0, 32.0, 16711680
+
+private function blue-swatch;
+    fill-rect; 0.0, 0.0, 32.0, 32.0, 255
+
+private function immediate-swatches;
+    canvas; 32, 32, red-swatch
+    canvas; 32, 32, blue-swatch
+
+private function deferred-swatches;
+    custom-area; 32, 32, red-swatch
+    custom-area; 32, 32, blue-swatch
+
+function test-deferred-painters-keep-their-origin-and-color throws throwable;
+    direct = preview; 64, 96, immediate-swatches
+    deferred = preview; 64, 96, deferred-swatches
+    assert-equal-bool; deferred == direct, true
+    assert-equal-bool; deferred[0] == 255 and deferred[2] == 0, true
+    second = 48 * 64 * 4
+    assert-equal-bool; deferred[second] == 0 and deferred[second + 2] == 255, true

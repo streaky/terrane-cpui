@@ -1,0 +1,110 @@
+namespace streaky/cpui
+
+from /core/collections import list
+
+# CPUI borrows the Ui and the bound model together until the widget is consumed.
+# Keep the builders, group closures and response terminals inside that frame visit
+# until projection supports those simultaneous mutable loans and scoped builders.
+public function radio bool; caption ref string, current mutable ref uint32, choice uint32, enabled bool = true
+    return rust
+        crate::cpui_host::with_ui(|ui| ui.radio(current, choice, caption).disabled(!enabled).changed())
+
+public function radio-group bool; caption ref string, current mutable ref uint32, labels ref list of string, horizontal bool = false
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            let group = ui.radio_group(current).aria_label(caption);
+            let group = if horizontal { group.horizontal() } else { group };
+            group.children(|items| {
+                for (index, label) in (0u32..).zip(labels.as_slice()) {
+                    items.item(index, label);
+                }
+            })
+        })
+
+public function select-box bool; current mutable ref uint32, labels ref list of string, fill bool = false, enabled bool = true
+    # CPUI takes a slice of value/label pairs. Borrow the strings for this visit.
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            let options: Vec<_> = (0u32..).zip(labels.as_slice()).collect();
+            let select = ui.select(current, &options).disabled(!enabled);
+            (if fill { select.w_fill() } else { select }).changed()
+        })
+
+public function combobox bool; current mutable ref uint32, labels ref list of string, placeholder string = '', fill bool = false, enabled bool = true
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            let options: Vec<_> = (0u32..).zip(labels.as_slice()).collect();
+            let combo = ui.combobox(current, &options).placeholder(&placeholder).disabled(!enabled);
+            (if fill { combo.w_fill() } else { combo }).changed()
+        })
+
+public function multi-combobox bool; current mutable ref list of uint32, labels ref list of string, placeholder string = '', fill bool = false, enabled bool = true
+    # Lend the list's copy-on-write vector directly to the multi-select editor.
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            let options: Vec<_> = (0u32..).zip(labels.as_slice()).collect();
+            let combo = ui.multi_combobox(current.make_unique(), &options).placeholder(&placeholder).disabled(!enabled);
+            (if fill { combo.w_fill() } else { combo }).changed()
+        })
+
+public function toggle-button bool; caption ref string, pressed mutable ref bool, outline bool = false, enabled bool = true
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            let toggle = ui.toggle(pressed, caption).disabled(!enabled);
+            (if outline { toggle.outline() } else { toggle }).changed()
+        })
+
+public function toggle-group bool; caption ref string, current mutable ref (uint32|none), labels ref list of string, outline bool = false
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            let group = ui.toggle_group(current).aria_label(caption);
+            let group = if outline { group.outline() } else { group };
+            group.children(|items| {
+                for (index, label) in (0u32..).zip(labels.as_slice()) {
+                    items.item(index, label);
+                }
+            })
+        })
+
+public function multi-toggle-group bool; caption ref string, current mutable ref list of uint32, labels ref list of string, outline bool = false
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            let group = ui.multi_toggle_group(current.make_unique()).aria_label(caption);
+            let group = if outline { group.outline() } else { group };
+            group.children(|items| {
+                for (index, label) in (0u32..).zip(labels.as_slice()) {
+                    items.item(index, label);
+                }
+            })
+        })
+
+public function segmented bool; caption ref string, current mutable ref uint32, labels ref list of string, fill bool = false
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            let group = ui.segmented(current).aria_label(caption);
+            let group = if fill { group.w_fill() } else { group };
+            group.children(|items| {
+                for (index, label) in (0u32..).zip(labels.as_slice()) {
+                    items.item(index, label);
+                }
+            })
+        })
+
+public function tabs bool; current mutable ref uint32, labels ref list of string, line bool = false, enabled bool = true
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            let options: Vec<_> = (0u32..).zip(labels.as_slice()).collect();
+            let tabs = ui.tabs(current, &options).disabled(!enabled);
+            (if line { tabs.line() } else { tabs }).changed()
+        })
+
+public function sidebar-item bool; caption ref string, current mutable ref uint32, choice uint32, badge-count uint32|none = none, enabled bool = true
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            let item = ui.sidebar_item(current, choice, caption).disabled(!enabled);
+            (if let Some(count) = badge_count { item.badge(count) } else { item }).changed()
+        })
+
+public function sidebar-label; caption ref string
+    rust
+        crate::cpui_host::with_ui(|ui| ui.sidebar_label(caption));

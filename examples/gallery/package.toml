@@ -1,0 +1,11 @@
+package = "cpui-gallery"
+rust-toolchain = "pinned"
+
+[namespaces]
+app = "src"
+
+[terrane-dependencies.streaky.cpui]
+path = "../.."
+
+[testing]
+unit = "tests/unit"

@@ -1,0 +1,68 @@
+namespace app
+
+from /streaky/cpui import window, run, heading, container, flow, scroll, keyed, button, close-window, separator
+
+class navigation
+    active string = 'Display'
+
+    mutable function page; caption string
+        if button; caption, primary = this.active == caption
+            this.active = caption
+
+    mutable function draw;
+        this.page; 'Display'
+        this.page; 'Choices'
+        this.page; 'Editors'
+        this.page; 'Forms'
+        this.page; 'Data'
+        this.page; 'Popups'
+        this.page; 'Layout'
+        this.page; 'Drawing'
+        if button; 'Close'
+            close-window;
+
+# Page factories capture their models once. A new key resets the scroll
+# position and keeps keyboard focus from crossing between unrelated controls.
+function make-gallery function to none; pages shared ref navigation
+    display = make-display-page;
+    choices = make-choices-page;
+    editors = make-editors-page;
+    forms = make-forms-page;
+    data = make-data-page;
+    popups = make-popups-page;
+    layout = make-layout-page;
+    drawing = make-drawing-page;
+    menu = function;
+        pages.draw;
+    content = function;
+        active = pages.active
+        if active == 'Display'
+            display;
+        if active == 'Choices'
+            choices;
+        if active == 'Editors'
+            editors;
+        if active == 'Forms'
+            forms;
+        if active == 'Data'
+            data;
+        if active == 'Popups'
+            popups;
+        if active == 'Layout'
+            layout;
+        if active == 'Drawing'
+            drawing;
+    body = function;
+        scroll; content, gap = 12, padding = 24
+    header = function;
+        heading; 'CPUI widget gallery'
+        flow; menu
+    return function;
+        container; header, padding = 20, gap = 12
+        separator;
+        keyed; pages.active, body
+
+function main;
+    pages shared ref navigation = shared ref (instance navigation;)
+    draw = make-gallery; pages
+    run; (instance window; 'Terrane CPUI gallery', 920, 760), draw

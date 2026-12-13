@@ -1,0 +1,165 @@
+namespace streaky/cpui
+
+from /core/collections import list
+from /deps/cpui import Bitmap as native-bitmap, IconName as native-icon-name
+
+# Like the controls in controls.trn, these builders borrow the current Ui
+# until consumed (often at Drop). Keep each builder inside one frame visit
+# until projection can carry those mutable loans through its terminal.
+public function page-title; content string
+    rust
+        crate::cpui_host::with_ui(|ui| { ui.title(&content); });
+
+public function selectable-text; content string
+    rust
+        crate::cpui_host::with_ui(|ui| { ui.text(&content).selectable(); });
+
+enum rich-run
+    plain; content string
+    bold; content string
+    italic; content string
+    code; content string
+    link; content string
+    tag; content string
+
+# Both the paragraph builder passed to CPUI and the runs it yields borrow
+# the current paragraph mutably. No run or builder escapes the callback.
+public function rich-text uint64|none; runs ref (list of rich-run), selectable bool = true
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            let paragraph = ui.rich_text(|paragraph| {
+                for (index, run) in runs.as_slice().iter().enumerate() {
+                    match run {
+                        RichRun::Plain(content) => paragraph.text(content),
+                        RichRun::Bold(content) => paragraph.bold(content),
+                        RichRun::Italic(content) => paragraph.italic(content),
+                        RichRun::Code(content) => paragraph.code(content),
+                        RichRun::Link(content) => paragraph.link(content, index as u64),
+                        RichRun::Tag(content) => paragraph.tag(content, index as u64),
+                    };
+                }
+            });
+            (if selectable { paragraph.selectable() } else { paragraph }).clicked_key()
+        })
+
+enum display-tone
+    neutral
+    accent
+    success
+    warning
+    danger
+
+public function alert bool; content string, caption string = '', tone display-tone|none = none, closable bool = false
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            let tone = match tone.as_ref().unwrap_or(&DisplayTone::Neutral) {
+                DisplayTone::Neutral => cpui::Tone::Neutral,
+                DisplayTone::Accent => cpui::Tone::Accent,
+                DisplayTone::Success => cpui::Tone::Success,
+                DisplayTone::Warning => cpui::Tone::Warning,
+                DisplayTone::Danger => cpui::Tone::Danger,
+            };
+            let alert = ui.alert(&content).tone(tone);
+            let alert = if caption.is_empty() { alert } else { alert.title(&caption) };
+            if closable { alert.closable().closed() } else { drop(alert); false }
+        })
+
+enum display-icon
+    check
+    file
+    folder
+    info
+    lock
+    search
+    star
+    trash
+    warning
+
+# Convert the public icon vocabulary without exposing a native icon builder.
+private function native-display-icon native-icon-name; name display-icon
+    return rust
+        match name {
+            DisplayIcon::Check => cpui::IconName::Check,
+            DisplayIcon::File => cpui::IconName::File,
+            DisplayIcon::Folder => cpui::IconName::Folder,
+            DisplayIcon::Info => cpui::IconName::Info,
+            DisplayIcon::Lock => cpui::IconName::Lock,
+            DisplayIcon::Search => cpui::IconName::Search,
+            DisplayIcon::Star => cpui::IconName::Star,
+            DisplayIcon::Trash => cpui::IconName::Trash,
+            DisplayIcon::Warning => cpui::IconName::Warning,
+        }
+
+public function icon; name display-icon, size uint32|none = none
+    native-name = native-display-icon; name
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            let icon = ui.icon(native_name);
+            if let Some(size) = size { drop(icon.size(size)); }
+        });
+
+public function bitmap-from-rgba native-bitmap|none; width uint32, height uint32, pixels bytes
+    # Transfer owned octets until projection can select Into<Arc<[u8]>>.
+    if width == 0 or height == 0
+        return none
+    return rust
+        cpui::Bitmap::from_rgba(width, height, pixels)
+
+public function image; picture ref native-bitmap, alt string = '', width uint32|none = none, height uint32|none = none
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            let image = ui.image(picture);
+            let image = if alt.is_empty() { image } else { image.alt(&alt) };
+            let image = if let Some(width) = width { image.w(width) } else { image };
+            if let Some(height) = height { drop(image.h(height)); }
+        });
+
+public function avatar; name string, picture native-bitmap|none = none, size uint32|none = none
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            let avatar = ui.avatar(&name);
+            let avatar = if let Some(picture) = picture.as_ref() { avatar.image(picture) } else { avatar };
+            if let Some(size) = size { drop(avatar.size(size)); }
+        });
+
+public function avatar-group; children function to none, max-visible uint32|none = none
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            let group = ui.avatar_group();
+            let group = if let Some(max) = max_visible { group.max(max as usize) } else { group };
+            group.children(|child| crate::cpui_host::scope(child, || { children(); }));
+        });
+
+public function empty; caption string, description string = '', glyph display-icon|none = none, actions (function to none)|none = none
+    native-name native-icon-name|none = none
+    if glyph != none
+        native-name = native-display-icon; glyph
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            let empty = ui.empty(&caption);
+            let empty = if description.is_empty() { empty } else { empty.description(&description) };
+            let empty = if let Some(name) = native_name { empty.icon(name) } else { empty };
+            if let Some(actions) = actions.as_ref() {
+                empty.children(|child| crate::cpui_host::scope(child, || { actions(); }));
+            }
+        });
+
+public function kbd; key string
+    rust
+        crate::cpui_host::with_ui(|ui| { ui.kbd(&key); });
+
+public function skeleton; width uint32|none = none, height uint32|none = none, round bool = false
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            let block = ui.skeleton();
+            let block = if let Some(width) = width { block.w(width) } else { block };
+            let block = if let Some(height) = height { block.h(height) } else { block };
+            if round { drop(block.rounded_full()); }
+        });
+
+public function spinner; size uint32|none = none
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            let spinner = ui.spinner();
+            if let Some(size) = size { drop(spinner.size(size)); }
+        });

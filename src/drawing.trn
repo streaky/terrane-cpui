@@ -1,0 +1,15 @@
+namespace streaky/cpui
+
+# Painter and Frame are distinct native borrows. The host restricts drawing
+# to the canvas closure or App::paint, without exporting either lifetime.
+public function canvas; width uint32, height uint32, paint function to none
+    rust
+        crate::cpui_host::canvas(width, height, paint);
+
+public function custom-area; width uint32, height uint32, paint function to none
+    rust
+        crate::cpui_host::custom_area(width, height, paint);
+
+public function fill-rect; x float32, y float32, width float32, height float32, rgb uint32
+    rust
+        crate::cpui_host::fill(cpui::Rect::new(x, y, width, height), rgb);
