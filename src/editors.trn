@@ -1,0 +1,152 @@
+namespace streaky/cpui
+
+public class rgba-color
+    red uint8 = 0
+    green uint8 = 0
+    blue uint8 = 0
+    alpha uint8 = 255
+
+public class clock-time
+    hour uint8 = 0
+    minute uint8 = 0
+
+    function construct; hour uint8, minute uint8
+        this.hour = hour
+        this.minute = minute
+
+public class calendar-date
+    year int32 = 1970
+    month uint8 = 1
+    day uint8 = 1
+
+    function construct; year int32, month uint8, day uint8
+        this.year = year
+        this.month = month
+        this.day = day
+
+public class calendar-span
+    start calendar-date = instance calendar-date; 1970, 1, 1
+    end calendar-date = instance calendar-date; 1970, 1, 1
+
+    function construct; start calendar-date, end calendar-date
+        this.start = start
+        this.end = end
+
+# [cpui.editor-loans] Keep Ui and model loans together until projection
+# releases both at the consuming terminal. Numeric editors update scalars
+# directly; the others convert between Terrane and CPUI value types.
+public function number-input bool; value mutable ref float64, minimum float64, maximum float64, step float64 = 1.0, decimals uint8 = 2, enabled bool = true
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            ui.number_input(value, minimum..=maximum)
+                .step(step).decimals(usize::from(decimals)).disabled(!enabled).changed()
+        })
+
+public function range-slider bool; low mutable ref float64, high mutable ref float64, minimum float64, maximum float64, step float64 = 0.0, enabled bool = true
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            ui.range_slider(low, high, minimum..=maximum).step(step).disabled(!enabled).changed()
+        })
+
+public function color-picker bool; value mutable ref rgba-color, opacity bool = false, enabled bool = true
+    return rust
+        let component = |n| f32::from(n) / 255.0;
+        let mut color = cpui::Color {
+            r: component(value.red), g: component(value.green),
+            b: component(value.blue), a: component(value.alpha),
+        };
+        let changed = crate::cpui_host::with_ui(|ui| {
+            let picker = ui.color_picker(&mut color).disabled(!enabled);
+            (if opacity { picker.alpha() } else { picker }).changed()
+        });
+        if changed {
+            let channel = |n: f32| (n.clamp(0.0, 1.0) * 255.0).round() as u8;
+            let next = (channel(color.r), channel(color.g), channel(color.b),
+                        if opacity { channel(color.a) } else { value.alpha });
+            let previous = (value.red, value.green, value.blue, value.alpha);
+            (value.red, value.green, value.blue, value.alpha) = next;
+            next != previous
+        } else {
+            false
+        }
+
+public function time-input bool; value mutable ref (clock-time|none), step uint8 = 1, enabled bool = true
+    edited = instance clock-time; 0, 0
+    return rust
+        let mut time = value.as_ref().and_then(|time| cpui::Time::new(time.hour, time.minute));
+        let changed = crate::cpui_host::with_ui(|ui| {
+            ui.time_input(&mut time).step(step).disabled(!enabled).changed()
+        });
+        if changed {
+            *value = time.map(|time| {
+                let mut result = edited;
+                result.hour = time.hour();
+                result.minute = time.minute();
+                result
+            });
+        }
+        changed
+
+private function draw-day-editor bool; value mutable ref (calendar-date|none), popup bool, placeholder string, enabled bool
+    # Construct in Terrane to avoid depending on generated class names.
+    edited = instance calendar-date; 1970, 1, 1
+    return rust
+        let mut day = value.as_ref().and_then(|day| cpui::Date::new(day.year, day.month, day.day));
+        let changed = crate::cpui_host::with_ui(|ui| {
+            if popup {
+                ui.date_picker(&mut day).placeholder(&placeholder).disabled(!enabled).changed()
+            } else {
+                ui.calendar(&mut day).disabled(!enabled).changed()
+            }
+        });
+        if changed {
+            *value = day.map(|day| {
+                let mut result = edited;
+                result.year = day.year();
+                result.month = day.month();
+                result.day = day.day();
+                result
+            });
+        }
+        changed
+
+private function draw-span-editor bool; value mutable ref (calendar-span|none), popup bool, placeholder string, enabled bool
+    edited = instance calendar-span; (instance calendar-date; 1970, 1, 1), (instance calendar-date; 1970, 1, 1)
+    return rust
+        let mut span = value.as_ref().and_then(|span| {
+            let start = cpui::Date::new(span.start.year, span.start.month, span.start.day)?;
+            let end = cpui::Date::new(span.end.year, span.end.month, span.end.day)?;
+            Some((start.min(end), start.max(end)))
+        });
+        let changed = crate::cpui_host::with_ui(|ui| {
+            if popup {
+                ui.date_range_picker(&mut span).placeholder(&placeholder).disabled(!enabled).changed()
+            } else {
+                ui.calendar_range(&mut span).disabled(!enabled).changed()
+            }
+        });
+        if changed {
+            *value = span.map(|(start, end)| {
+                let mut result = edited;
+                result.start.year = start.year();
+                result.start.month = start.month();
+                result.start.day = start.day();
+                result.end.year = end.year();
+                result.end.month = end.month();
+                result.end.day = end.day();
+                result
+            });
+        }
+        changed
+
+public function date-picker bool; value mutable ref (calendar-date|none), placeholder string = 'Choose a date', enabled bool = true
+    return draw-day-editor; value, true, placeholder, enabled
+
+public function date-range-picker bool; value mutable ref (calendar-span|none), placeholder string = 'Choose a date range', enabled bool = true
+    return draw-span-editor; value, true, placeholder, enabled
+
+public function calendar bool; value mutable ref (calendar-date|none), enabled bool = true
+    return draw-day-editor; value, false, '', enabled
+
+public function calendar-range bool; value mutable ref (calendar-span|none), enabled bool = true
+    return draw-span-editor; value, false, '', enabled

@@ -1,0 +1,175 @@
+format: 1
+id: cpui.api.layout
+kind: topic
+surface: null
+lifecycle:
+  status: current
+  stability: experimental
+  since: "unversioned"
+  deprecated-since: null
+  removed-in: null
+  replacement: null
+documentation:
+  status: complete
+  title: Containers and drawing
+  title-style: text
+  summary: Arrange controls, show floating content and paint custom graphics in a window or preview.
+  tags: [cpui, layout, drawing, api]
+  blocks:
+    - type: markdown
+      markdown: |-
+        These functions from `/streaky/cpui` draw into the current area. See the
+        Layout, Forms and Drawing pages of [[cpui.guide.introduction#gallery]]
+        for complete examples. For rows, columns and stable keys, see
+        [[cpui.api.controls#layout]].
+  sections:
+    - id: groups
+      title: Group and scroll controls
+      blocks:
+        - type: example
+          id: groups-api
+          title: Container signatures
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            public function flow; children function to none, gap uint32 = 8
+            public function grid; children function to none, minimum uint32 = 160, gap uint32 = 8
+            public function grid-columns; children function to none, columns uint32, gap uint32 = 8
+            public function stack; children function to none
+            public function card; children function to none
+            public function container; children function to none, padding uint32 = 12, gap uint32 = 8
+            public function scroll; children function to none, gap uint32 = 8, padding uint32 = 0, height uint32 = 0
+            public function available-width float32;
+            public function vertical-separator;
+            public function line-break;
+            public function drag-source bool; caption string, payload string
+            public function drop-target string|none; caption string
+          response: null
+          diagnostic: null
+          markdown: null
+        - type: markdown
+          markdown: |-
+            `card` uses the theme's surface, border and padding. `container` groups
+            children on a muted background. `scroll` fills the remaining height by
+            default; give it a positive height for a smaller scrollable section.
+            `vertical-separator` divides items in a row.
+            Use `line-break` inside a flow to force the next item onto a new line.
+
+            `drag-source` displays a draggable button and returns true while
+            dragging. `drop-target` returns the source's string payload on
+            release over the target, or `none` otherwise.
+
+            `flow` wraps items onto a new line when they no longer fit. `grid` chooses
+            the column count from the minimum cell width; `grid-columns` takes a fixed
+            count. `stack` layers later children on top of earlier ones. Use
+            `available-width` to choose your own layout in logical pixels.
+    - id: details
+      title: Fields and expandable sections
+      blocks:
+        - type: example
+          id: section-api
+          title: Group signatures
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            public function form-layout; children function to none
+            public function labelled-field; caption string, children function to none, hint string = ''
+            public function collapsible; caption string, children function to none, expanded bool = false
+            public function accordion; captions ref list of string, content function from uint32 to none, initial-section uint32 = 0, expanded bool = true
+          response: null
+          diagnostic: null
+          markdown: null
+        - type: markdown
+          markdown: |-
+            `form-layout` groups controls with captions supplied by `labelled-field`.
+            Use [[cpui.api.form]] separately to validate the values. `collapsible`
+            uses `expanded` for its initial state. `accordion` initially opens
+            the first section. Set `initial-section` to another zero-based
+            index, or use `expanded = false` to start with all sections closed.
+            The content function receives the index of the section being drawn.
+            During an animation, a pass can visit both the closing section and
+            the one opening in its place.
+    - id: panels
+      title: Split panes and floating content
+      blocks:
+        - type: example
+          id: panels-api
+          title: Panel signatures
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            public function overlay; children function to none, x float32, y float32
+            public function split-pane; size mutable ref float32, first function to none, second function to none, height uint32 = 120, vertical bool = false
+            public function floating-panel bool; caption string, bounds mutable ref panel-bounds, children function to none
+          response: null
+          diagnostic: null
+          markdown: null
+        - type: markdown
+          markdown: |-
+            `split-pane` updates the first pane's size as you drag the divider. Set
+            `vertical` to stack panes instead of placing them side by side. `height`
+            controls the entire split area.
+
+            `overlay` places content at window coordinates without reserving layout
+            space. For a movable, resizable window layer, keep a `panel-bounds` object
+            between draws. Its `x`, `y`, `width` and `height` are logical pixels.
+            `floating-panel` updates the bounds and returns false on close. Use this
+            result to decide whether to draw it next time.
+    - id: drawing
+      title: Paint rectangles
+      blocks:
+        - type: example
+          id: drawing-api
+          title: Drawing signatures
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            public function canvas; width uint32, height uint32, paint function to none
+            public function custom-area; width uint32, height uint32, paint function to none, revision uint64|none = none
+            public function fill-rect; x float32, y float32, width float32, height float32, rgb uint32
+          response: null
+          diagnostic: null
+          markdown: null
+        - type: markdown
+          markdown: |-
+            `canvas` records drawing commands during the draw callback.
+            `custom-area` paints later, every frame by default. For expensive
+            drawing, supply a `revision` and change it whenever the picture
+            changes. CPUI can then skip unchanged areas, but moving the area or
+            redrawing overlapping content can still trigger a repaint.
+            Keep painters free of model changes. Calling a control or starting
+            another drawing area inside a painter is a programming error.
+
+            `fill-rect` uses coordinates relative to the area's top left and a packed
+            RGB integer, with red in the high byte of the low 24 bits. For example,
+            16711680 is red. Only call it inside a painter.
+        - type: example
+          id: swatch
+          title: Paint a red rectangle inside a canvas
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            paint = function;
+                fill-rect; 4.0, 4.0, 40.0, 16.0, 16711680
+            canvas; 48, 24, paint
+          response: null
+          diagnostic: null
+          markdown: null
+  see-also:
+    - cpui.api.controls
+    - cpui.api.form
+    - cpui.guide.testing
+provenance:
+  specification: []
+  conformance: []
+  compiler: null

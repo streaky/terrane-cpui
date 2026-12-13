@@ -1,0 +1,111 @@
+namespace app
+
+from /core/collections import list
+from /streaky/cpui import
+    heading, text, badge, button, spacer, row, column, flow, grid, grid-columns,
+    available-width, stack, card, container, collapsible, accordion, vertical-separator,
+    split-pane, overlay, floating-panel, panel-bounds, toggle, progress,
+    line-break, drag-source, drop-target
+
+private function sample-items;
+    badge; 'Copper'
+    badge; 'Jade'
+    badge; 'Indigo'
+    badge; 'Amber'
+
+private function wrapped-items;
+    sample-items;
+    line-break;
+    badge; 'New line'
+
+private function note; index uint32
+    if index == 0
+        text; 'A row keeps items on one line. A flow wraps when space runs out.'
+    else
+        text; 'Resize the window to compare minimum-width and fixed-column grids.'
+
+private function left-pane;
+    heading; 'Outline'
+    text; 'Drag the divider'
+
+private function right-pane;
+    heading; 'Document'
+    text; 'This pane takes the remaining space.'
+
+private function panes-left;
+    column; left-pane, padding = 12
+
+private function panes-right;
+    column; right-pane, padding = 12
+
+private function layers;
+    progress; 0.72
+    badge; '72%'
+
+private function examples;
+    text; 'Wrapping flow'
+    flow; wrapped-items
+    text; 'Grid with a minimum cell width of 190'
+    grid; sample-items, 190
+    text; 'Fixed grid with two columns'
+    grid-columns; sample-items, 2
+    text; 'Stack: a badge over a progress bar'
+    stack; layers
+
+class layout-state
+    split float32 = 200.0
+    panel panel-bounds = instance panel-bounds;
+    visible bool = false
+    pinned bool = false
+    dropped string = 'Drop a swatch here'
+
+    mutable function swatches;
+        drag-source; 'Jade', 'Jade'
+        drag-source; 'Amber', 'Amber'
+        choice = drop-target; this.dropped
+        if choice != none
+            this.dropped = 'Selected: ' + choice
+
+    mutable function toolbar;
+        toggle; 'Show overlay', this.pinned
+        vertical-separator;
+        if button; 'Open floating panel', enabled = not this.visible
+            this.visible = true
+        spacer;
+        badge; 'Layout'
+
+    mutable function panes;
+        split-pane; this.split, panes-left, panes-right, height = 96
+
+    mutable function inspector;
+        if this.visible
+            this.visible = floating-panel; 'Inspector', this.panel, floating-content
+
+private function floating-content;
+    text; 'Drag the title or resize the edges.'
+
+private function overlay-content;
+    text; 'This layer takes no layout space.'
+
+function make-layout-page function to none;
+    state shared ref layout-state = shared ref (instance layout-state;)
+    titles list of string = list; 'Rows and flow', 'Grids'
+    tools = function;
+        state.toolbar;
+    swatches = function;
+        state.swatches;
+    details = function;
+        accordion; titles, note
+    help-panel = function;
+        collapsible; 'Layout tips', details, expanded = true
+    return function;
+        heading; 'Layout and layers'
+        text; 'Available width: ' + (available-width;) + ' logical pixels'
+        row; tools
+        state.panes;
+        row; swatches
+        card; examples
+        container; help-panel
+        if state.pinned
+            overlay; overlay-content, 360.0, 200.0
+        state.inspector;

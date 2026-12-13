@@ -1,0 +1,111 @@
+namespace app
+
+from /core/collections import list
+from /streaky/cpui import
+    card, heading, text, radio, radio-group, select-box, combobox, multi-combobox,
+    toggle-button, toggle-group, multi-toggle-group, segmented, tabs, sidebar-item, sidebar-label
+
+private class choices-gallery
+    plan uint32 = 0
+    density uint32 = 0
+    density-labels list of string = list; 'Comfortable', 'Compact'
+
+    format-choice uint32 = 0
+    format-labels list of string = list; 'Markdown', 'Plain text', 'HTML'
+    origin uint32 = 0
+    stops list of uint32 = list
+    cities list of string = list; 'Berlin', 'Lisbon', 'Oslo', 'Prague', 'Tallinn', 'Vienna'
+
+    pinned bool = false
+    alignment uint32|none = none
+    alignment-labels list of string = list; 'Left', 'Center', 'Right'
+    styles list of uint32 = list
+    style-labels list of string = list; 'Bold', 'Italic', 'Underline'
+    appearance uint32 = 0
+    appearance-labels list of string = list; 'System', 'Light', 'Dark'
+
+    active-tab uint32 = 0
+    tab-labels list of string = list; 'Overview', 'Activity', 'Settings'
+    folder uint32 = 0
+
+    mutable function radios;
+        heading; 'Radio choices'
+        text; 'Account plan (individual radios)'
+        radio; 'Personal', this.plan, 0
+        radio; 'Team', this.plan, 1
+        if this.plan == 0
+            text; 'Plan: Personal'
+        else
+            text; 'Plan: Team'
+        text; 'Interface density'
+        radio-group; 'Interface density', this.density, this.density-labels, horizontal = true
+        text; 'Density: ' + this.density-labels[this.density]
+
+    mutable function dropdowns;
+        heading; 'Dropdowns'
+        text; 'Export format (select)'
+        select-box; this.format-choice, this.format-labels
+        text; 'Exporting as ' + this.format-labels[this.format-choice]
+        text; 'Departure city (type to filter)'
+        combobox; this.origin, this.cities
+        text; 'Departing from ' + this.cities[this.origin]
+        text; 'Stops (search and select several)'
+        multi-combobox; this.stops, this.cities, placeholder = 'Add a stop', fill = true
+        text; this.stops.length + ' stops selected'
+
+    mutable function toggles;
+        heading; 'Toggle buttons and segments'
+        toggle-button; 'Pin note', this.pinned, outline = true
+        if this.pinned
+            text; 'The note is pinned.'
+        else
+            text; 'The note is not pinned.'
+        text; 'Text alignment (press again to clear)'
+        toggle-group; 'Text alignment', this.alignment, this.alignment-labels
+        align = this.alignment
+        if align != none
+            text; 'Alignment: ' + this.alignment-labels[align]
+        else
+            text; 'Alignment: inherited'
+        text; 'Text styles (press any number)'
+        multi-toggle-group; 'Text styles', this.styles, this.style-labels, outline = true
+        text; this.styles.length + ' styles applied'
+        text; 'Appearance (choose exactly one segment)'
+        segmented; 'Appearance', this.appearance, this.appearance-labels
+        text; 'Appearance: ' + this.appearance-labels[this.appearance]
+
+    mutable function navigation;
+        heading; 'Tabs and sidebar'
+        tabs; this.active-tab, this.tab-labels, line = true
+        if this.active-tab == 0
+            text; 'Overview: your workspace at a glance.'
+        else if this.active-tab == 1
+            text; 'Activity: track recent workspace updates.'
+        else
+            text; 'Settings: manage workspace preferences.'
+        sidebar-label; 'Mail folders'
+        sidebar-item; 'Inbox', this.folder, 0, badge-count = 3
+        sidebar-item; 'Archive', this.folder, 1
+        sidebar-item; 'Drafts', this.folder, 2, badge-count = 1
+        if this.folder == 0
+            text; 'Inbox: 3 unread messages.'
+        else if this.folder == 1
+            text; 'Archive: no unread messages.'
+        else
+            text; 'Drafts: 1 unsent message.'
+
+function make-choices-page function to none;
+    state shared ref choices-gallery = shared ref (instance choices-gallery;)
+    radios-card = function;
+        state.radios;
+    dropdowns-card = function;
+        state.dropdowns;
+    toggles-card = function;
+        state.toggles;
+    navigation-card = function;
+        state.navigation;
+    return function;
+        card; radios-card
+        card; dropdowns-card
+        card; toggles-card
+        card; navigation-card

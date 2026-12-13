@@ -1,0 +1,228 @@
+namespace streaky/cpui
+
+from /deps/cpui import Side as native-popup-side, Align as native-popup-align, Tone as native-toast-tone
+
+enum popup-side
+    top
+    right
+    bottom
+    left
+
+enum popup-align
+    start
+    center
+    end
+
+enum toast-tone
+    neutral
+    accent
+    success
+    warning
+    danger
+
+private function popup-side-value native-popup-side; value popup-side|none, sheet-edge bool = false
+    side = instance popup-side::bottom;
+    if value != none
+        side = value
+    else if sheet-edge
+        side = instance popup-side::right;
+    match side
+        case popup-side::top
+            return native-popup-side::Top;
+        case popup-side::right
+            return native-popup-side::Right;
+        case popup-side::bottom
+            return native-popup-side::Bottom;
+        case popup-side::left
+            return native-popup-side::Left;
+
+private function popup-align-value native-popup-align; value popup-align|none
+    alignment = instance popup-align::start;
+    if value != none
+        alignment = value
+    match alignment
+        case popup-align::start
+            return native-popup-align::Start;
+        case popup-align::center
+            return native-popup-align::Center;
+        case popup-align::end
+            return native-popup-align::End;
+
+private function toast-tone-value native-toast-tone; value toast-tone|none
+    tone = instance toast-tone::neutral;
+    if value != none
+        tone = value
+    match tone
+        case toast-tone::neutral
+            return native-toast-tone::Neutral;
+        case toast-tone::accent
+            return native-toast-tone::Accent;
+        case toast-tone::success
+            return native-toast-tone::Success;
+        case toast-tone::warning
+            return native-toast-tone::Warning;
+        case toast-tone::danger
+            return native-toast-tone::Danger;
+
+# [cpui.scoped-builders] Keep trigger responses and popup builders in one
+# visit until projected callbacks can reborrow Ui for just the child scope.
+public function popover; caption string, children function to none, side popup-side|none = none, alignment popup-align|none = none, width uint32|none = none
+    placement = popup-side-value; side
+    align = popup-align-value; alignment
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            let trigger = ui.button(&caption).outline().response();
+            let panel = ui.popover(&trigger).side(placement).align(align);
+            let panel = if let Some(width) = width { panel.w(width) } else { panel };
+            panel.children(|child| crate::cpui_host::scope(child, || { children(); }));
+        });
+
+public function close-popover;
+    rust
+        crate::cpui_host::with_ui(|ui| ui.close_popover());
+
+public function open-dialog; identity string
+    rust
+        crate::cpui_host::with_ui(|ui| ui.open_dialog(&identity));
+
+public function close-dialog; identity string
+    rust
+        crate::cpui_host::with_ui(|ui| ui.close_dialog(&identity));
+
+public function dialog-dismissed bool; identity string
+    return rust
+        crate::cpui_host::with_ui(|ui| ui.dialog_dismissed(&identity))
+
+public function dialog; identity string, title string, children function to none
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            ui.dialog(&identity).title(&title).children(|child| crate::cpui_host::scope(child, || { children(); }));
+        });
+
+public function drawer; identity string, title string, children function to none, description string = '', width uint32|none = none
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            let panel = ui.drawer(&identity).title(&title);
+            let panel = if description.is_empty() { panel } else { panel.description(&description) };
+            let panel = if let Some(width) = width { panel.w(width) } else { panel };
+            panel.children(|child| crate::cpui_host::scope(child, || { children(); }));
+        });
+
+public function sheet; identity string, title string, children function to none, description string = '', side popup-side|none = none, size uint32|none = none
+    placement = popup-side-value; side, sheet-edge = true
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            let panel = ui.sheet(&identity).title(&title).side(placement);
+            let panel = if description.is_empty() { panel } else { panel.description(&description) };
+            let panel = if let Some(size) = size { panel.size(size) } else { panel };
+            panel.children(|child| crate::cpui_host::scope(child, || { children(); }));
+        });
+
+public function alert-dialog bool; identity string, title string, description string = '', confirm string = '', cancel string = '', danger bool = false
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            let alert = ui.alert_dialog(&identity, &title);
+            let alert = if description.is_empty() { alert } else { alert.description(&description) };
+            let alert = if confirm.is_empty() { alert } else { alert.confirm(&confirm) };
+            let alert = if cancel.is_empty() { alert } else { alert.cancel(&cancel) };
+            (if danger { alert.danger() } else { alert }).confirmed()
+        })
+
+public function dropdown-menu; caption string, children function to none, side popup-side|none = none, alignment popup-align|none = none
+    placement = popup-side-value; side
+    align = popup-align-value; alignment
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            let trigger = ui.button(&caption).outline().icon_end(cpui::IconName::ChevronDown).response();
+            ui.dropdown_menu(&trigger).side(placement).align(align).children(|child| crate::cpui_host::scope(child, || { children(); }));
+        });
+
+public function context-menu; target function to none, children function to none, padding uint32 = 12
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            let (_, response) = ui.column().w_fill().gap(4).p(padding).bg_muted().rounded_md()
+                .children_with_response(|child| crate::cpui_host::scope(child, || { target(); }));
+            ui.context_menu(&response).children(|child| crate::cpui_host::scope(child, || { children(); }));
+        });
+
+public function menu-bar; children function to none
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            ui.menu_bar().children(|child| crate::cpui_host::scope(child, || { children(); }));
+        });
+
+public function menu; caption string, children function to none
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            ui.menu(&caption).children(|child| crate::cpui_host::scope(child, || { children(); }));
+        });
+
+public function submenu; caption string, children function to none, enabled bool = true
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            ui.submenu(&caption).disabled(!enabled).children(|child| crate::cpui_host::scope(child, || { children(); }));
+        });
+
+public function menu-label; content string
+    rust
+        crate::cpui_host::with_ui(|ui| ui.menu_label(&content));
+
+public function menu-separator;
+    rust
+        crate::cpui_host::with_ui(|ui| ui.menu_separator());
+
+public function menu-item bool; caption string, description string = '', enabled bool = true, checked bool|none = none, danger bool = false
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            let item = ui.menu_item(&caption).disabled(!enabled);
+            let item = if description.is_empty() { item } else { item.description(&description) };
+            let item = if let Some(checked) = checked { item.checked(checked) } else { item };
+            (if danger { item.danger() } else { item }).clicked()
+        })
+
+public function tooltip bool; caption string, description string
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            let trigger = ui.button(&caption).outline().response();
+            ui.tooltip(&trigger, &description);
+            trigger.clicked()
+        })
+
+public function tooltip-with bool; caption string, description string, children function to none, side popup-side|none = none, alignment popup-align|none = none, delay-ms uint32|none = none
+    placement = popup-side-value; side
+    align = popup-align-value; alignment
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            let trigger = ui.button(&caption).outline().response();
+            let hint = ui.tooltip_with(&trigger, &description).side(placement).align(align);
+            let hint = if let Some(ms) = delay_ms { hint.delay(std::time::Duration::from_millis(u64::from(ms))) } else { hint };
+            hint.children(|child| crate::cpui_host::scope(child, || { children(); }));
+            trigger.clicked()
+        })
+
+public function hover-card bool; caption string, children function to none, side popup-side|none = none, alignment popup-align|none = none, width uint32|none = none
+    placement = popup-side-value; side
+    align = popup-align-value; alignment
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            let trigger = ui.button(&caption).link().response();
+            let panel = ui.hover_card(&trigger).side(placement).align(align);
+            let panel = if let Some(width) = width { panel.w(width) } else { panel };
+            panel.children(|child| crate::cpui_host::scope(child, || { children(); }));
+            trigger.clicked()
+        })
+
+public function toast; title string, description string = '', tone toast-tone|none = none, identity string = '', persistent bool = false
+    # CPUI queues the configured toast on Drop, inside this visit.
+    colour = toast-tone-value; tone
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            let message = ui.toast(&title).tone(colour);
+            let message = if description.is_empty() { message } else { message.description(&description) };
+            let message = if identity.is_empty() { message } else { message.key(&identity) };
+            let _message = if persistent { message.persistent() } else { message };
+        });
+
+public function close-toast; identity string
+    rust
+        crate::cpui_host::with_ui(|ui| ui.close_toast(&identity));

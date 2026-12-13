@@ -1,0 +1,111 @@
+format: 1
+id: cpui.api.windows
+kind: topic
+surface: null
+lifecycle:
+  status: current
+  stability: experimental
+  since: "unversioned"
+  deprecated-since: null
+  removed-in: null
+  replacement: null
+documentation:
+  status: complete
+  title: Windows and previews
+  title-style: text
+  summary: Configure a window, render into memory and handle startup or rendering errors.
+  tags: [cpui, api, window, preview]
+  blocks:
+    - type: markdown
+      markdown: |-
+        Import `window`, `run`, `close-window`, `preview` and `ui-error` from
+        `/streaky/cpui`. The same synchronous drawing function works for desktop
+        and offscreen rendering.
+  sections:
+    - id: desktop
+      title: Window lifetime
+      blocks:
+        - type: example
+          id: desktop-api
+          title: Window construction and operations
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            settings = instance window; 'Report', 800, 600
+            settings.resizable = false
+            run; settings, draw
+          response: null
+          diagnostic: null
+          markdown: null
+        - type: markdown
+          markdown: |-
+            The constructor takes `title string`, `width uint32 = 640` and
+            `height uint32 = 480`. Dimensions are logical pixels. Set the public
+            `resizable` flag before launch; it defaults to `true`.
+
+            Call `run` once on the main thread. It takes the settings and a function
+            with no arguments or result. It blocks until the window closes. Call
+            `close-window` during drawing to request closure, for example when a
+            button is activated.
+    - id: scope
+      title: Drawing passes and control scope
+      blocks:
+        - type: markdown
+          markdown: |-
+            Each call to the drawing function is a pass. Both `run` and `preview`
+            can call it several times for a single frame while CPUI settles layout
+            and input, up to four passes per frame. Keep unconditional effects
+            idempotent: repeating the same work must not accumulate effects. Use
+            the button's activation result to trigger a one-off action, not the
+            fact that the drawing function ran.
+
+            Only call controls on the drawing thread during the callback or a helper
+            it calls synchronously. Each layout makes its child area current while
+            its child function executes, then restores the parent. Saving a function
+            for later does not save that drawing context. Calling a control outside
+            it is a programming error that panics, not a catchable `ui-error`.
+    - id: preview
+      title: Offscreen pixels
+      blocks:
+        - type: example
+          id: preview-api
+          title: Preview signature
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            public function preview bytes throws ui-error; width uint32, height uint32, draw function to none
+          response: null
+          diagnostic: null
+          markdown: null
+        - type: markdown
+          markdown: |-
+            Each call renders one frame with a fresh light-themed UI context at
+            scale 1 and no user input. The returned bytes are tightly packed RGBA
+            pixels in row order, not an encoded image. Each side must be between
+            1 and 8192 pixels and the product must not exceed 16,777,216. The upper
+            bounds apply only to previews. See [[cpui.guide.testing#preview]].
+    - id: errors
+      title: Handle failures
+      blocks:
+        - type: markdown
+          markdown: |-
+            Both `run` and `preview` reject zero dimensions before drawing. `preview`
+            also rejects oversized requests before allocating the target. These
+            failures, errors returned by the native event loop and failures to create
+            or size the offscreen target throw `ui-error`. With
+            `catch ui-error as failure`, use `failure.message` for the plain
+            reason. The caught value is a Terrane error envelope: its `render`
+            formats a diagnostic with the error type, source context and any
+            cause. Check system font availability if offscreen setup fails.
+  see-also:
+    - cpui.tutorial.first-window
+    - cpui.api.controls
+    - cpui.guide.testing
+provenance:
+  specification: []
+  conformance: []
+  compiler: null

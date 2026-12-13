@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="248" viewBox="0 0 960 248" role="img" aria-labelledby="title desc">
+  <title id="title">Terrane CPUI — Native windows, drawn on the CPU.</title>
+  <desc id="desc">The Daily goal counter shows six out of ten. Two at a time is checked and the pointer rests on Add.</desc>
+  <defs>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="8" cy="8" r="1.4" fill="#62588e"/>
+    </pattern>
+  </defs>
+  <rect width="960" height="248" rx="14" fill="#211d40"/>
+  <rect x="480" y="16" width="464" height="216" fill="url(#dots)"/>
+  <g font-family="sans-serif">
+    <g fill="#89edd0">
+      <path d="M42 39h8v8h-8zm11 0h8v8h-8zM42 50h8v8h-8z"/>
+      <text x="74" y="55" font-size="16" font-weight="bold" letter-spacing="2.5">TERRANE CPUI</text>
+    </g>
+    <g font-size="40" font-weight="bold" fill="#faf8ff">
+      <text x="40" y="126">Native windows,</text>
+      <text x="40" y="177" fill="#c5b7ff">drawn on the CPU.</text>
+    </g>
+    <g transform="translate(543 25)">
+      <rect x="12" y="12" width="350" height="196" rx="12" fill="#12102b"/>
+      <rect width="350" height="196" rx="12" fill="#faf9ff"/>
+      <path d="M0 45h350" stroke="#ddd9ed"/>
+      <text x="22" y="30" font-size="18" font-weight="bold" fill="#282344">Daily goal</text>
+      <path d="M315 18l11 11m0-11-11 11" stroke="#726d89" stroke-width="2" stroke-linecap="round"/>
+      <text x="22" y="83" font-size="21" font-weight="bold" fill="#282344">Sam: 6 / 10</text>
+      <rect x="22" y="98" width="305" height="10" rx="5" fill="#e3dff4"/>
+      <rect x="22" y="98" width="183" height="10" rx="5" fill="#6850d8"/>
+      <rect x="22" y="142" width="20" height="20" rx="5" fill="#6850d8"/>
+      <path d="M27 152l4 4 7-8" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="158" font-size="16" fill="#36304f">Two at a time</text>
+      <rect x="230" y="131" width="97" height="42" rx="8" fill="#5841c5"/>
+      <text x="278" y="158" text-anchor="middle" font-size="17" font-weight="bold" fill="white">Add</text>
+      <path d="M306 156l4 41 10-11 11 18 9-6-11-17 15-3z" fill="#89edd0" stroke="#211d40" stroke-width="3.5" stroke-linejoin="round"/>
+    </g>
+  </g>
+</svg>

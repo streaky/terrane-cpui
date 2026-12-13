@@ -1,0 +1,118 @@
+format: 1
+id: cpui.guide.introduction
+kind: topic
+surface: null
+lifecycle:
+  status: current
+  stability: experimental
+  since: "unversioned"
+  deprecated-since: null
+  removed-in: null
+  replacement: null
+documentation:
+  status: complete
+  title: Terrane CPUI
+  title-style: text
+  summary: Run a native Linux desktop example and add CPUI to a Terrane application.
+  tags: [cpui, desktop, getting-started]
+  blocks:
+    - type: markdown
+      markdown: |-
+        `streaky/cpui` draws a native window on the CPU. Your Terrane program owns
+        its data; the drawing function describes the controls from that data on
+        each pass. A button reports activation where you draw it, and an editor
+        writes straight to your variable. You do not need a separate event
+        dispatcher or Rust code.
+
+        This experimental package supports single-window applications on Linux.
+        It uses CPUI 0.3 and exposes a selection of its controls. Install system
+        fonts even on a headless machine. Use a current `terrane` on your `PATH`.
+  sections:
+    - id: counter
+      title: Try the daily goal counter
+      blocks:
+        - type: markdown
+          markdown: |-
+            Run this from the CPUI package root in a desktop session.
+        - type: example
+          id: launch-counter
+          title: Start the bundled application
+          language: sh
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            terrane run examples/counter
+          response: null
+          diagnostic: null
+          markdown: null
+        - type: markdown
+          markdown: |-
+            Enter a name, check **Two at a time** and press **Add** three times.
+            The count reaches six and the bar fills to 60 percent. **Reset** clears
+            only the count. To follow the data, open `examples/counter/src/main.trn`
+            and compare the updates in `controls` with the reads in `status`.
+
+            Without a display, start with [[cpui.guide.testing]].
+    - id: gallery
+      title: Explore the widget gallery
+      blocks:
+        - type: example
+          id: launch-gallery
+          title: Run from the CPUI package root
+          language: sh
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            terrane run examples/gallery
+          response: null
+          diagnostic: null
+          markdown: null
+        - type: markdown
+          markdown: |-
+            Choose a page to try the controls from the CPUI 0.3 catalog.
+            The gallery keeps the models alive as you move between pages.
+            Start with [[cpui.api.display]] or [[cpui.api.choices]], then try
+            [[cpui.api.editors]], [[cpui.api.data]] and [[cpui.api.popups]].
+            The layout and drawing examples use [[cpui.api.layout]].
+    - id: dependency
+      title: Set up a sibling application
+      blocks:
+        - type: markdown
+          markdown: |-
+            Create a directory called `greeting` next to the `cpui` checkout. Save
+            this as `greeting/package.toml` and create `greeting/src`. The dependency
+            path is relative to the manifest, not your shell's working directory.
+        - type: example
+          id: manifest
+          title: Application manifest
+          language: toml
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            package = "greeting"
+            rust-toolchain = "pinned"
+
+            [namespaces]
+            app = "src"
+
+            [terrane-dependencies.streaky.cpui]
+            path = "../cpui"
+          response: null
+          diagnostic: null
+          markdown: null
+        - type: markdown
+          markdown: |-
+            If you restrict capabilities, allow `build`, `filesystem` and `threads`.
+            Import the public names from `/streaky/cpui`. Continue with
+            [[cpui.tutorial.first-window]] for the application source.
+  see-also:
+    - cpui.tutorial.first-window
+    - cpui.guide.testing
+    - cpui.api.controls
+provenance:
+  specification: []
+  conformance: []
+  compiler: null

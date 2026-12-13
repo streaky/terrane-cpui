@@ -1,0 +1,172 @@
+namespace app
+
+from /core/codecs import bytes-from-octets
+from /core/collections import list
+from /streaky/cpui import
+    page-title, heading, text, selectable-text, rich-run, rich-text, display-tone, alert,
+    display-icon, icon, bitmap-from-rgba, image, avatar, avatar-group, kbd,
+    empty, skeleton, spinner, badge, progress, slider, button, card, row, column
+
+private class display-state
+    fraction float64 = 0.38
+    loading bool = true
+    alert-open bool = true
+    has-result bool = false
+    annotation int = 0
+
+    mutable function paragraph; runs ref (list of rich-run)
+        activated = rich-text; runs
+        if activated != none
+            if activated == 7
+                this.annotation = 1
+            else if activated == 9
+                this.annotation = 2
+        if this.annotation == 1
+            text; 'Details: each run inherits the paragraph’s size and can have its own style.'
+        else if this.annotation == 2
+            text; 'Topic selected: Display'
+        else
+            text; 'Try the link or the tag.'
+
+    mutable function feedback;
+        if this.alert-open
+            if alert; 'Your local changes have been saved.', 'Draft saved', tone = (instance display-tone::success;), closable = true
+                this.alert-open = false
+        else if button; 'Show the alert again'
+            this.alert-open = true
+
+    mutable function completion;
+        slider; this.fraction
+        progress; this.fraction
+
+# An opaque 12 × 8 sunset, encoded at startup from a small palette.
+private function display-pixels bytes;
+    lines = list; 'BBBBBBBBBBBB', 'BBBBBYYBBBBB', 'BBBBYYYYBBBB', 'PPPPYYYYPPPP',
+        'PPPPPOOPPPPP', 'DDPPPOOPPDDD', 'DDDDDOODDDDD', 'DDDDDDDDDDDD'
+    pixels list of uint8 = list;
+    for line in lines
+        for dot in line
+            switch dot
+                case 'B'
+                    pixels.append; 45
+                    pixels.append; 58
+                    pixels.append; 122
+                case 'Y'
+                    pixels.append; 255
+                    pixels.append; 222
+                    pixels.append; 129
+                case 'P'
+                    pixels.append; 114
+                    pixels.append; 82
+                    pixels.append; 156
+                case 'O'
+                    pixels.append; 242
+                    pixels.append; 152
+                    pixels.append; 113
+                case else
+                    pixels.append; 49
+                    pixels.append; 37
+                    pixels.append; 84
+            pixels.append; 255
+    return bytes-from-octets; pixels
+
+function make-display-page function to none;
+    state shared ref display-state = shared ref (instance display-state;)
+    picture = bitmap-from-rgba; 12, 8, (display-pixels;)
+    runs = list; (instance rich-run::plain; content = 'Mix '), (instance rich-run::bold; content = 'bold'),
+        (instance rich-run::plain; content = ', '), (instance rich-run::italic; content = 'italic'),
+        (instance rich-run::plain; content = ' and '), (instance rich-run::code; content = 'code'),
+        (instance rich-run::plain; content = ' in one paragraph. Read the '), (instance rich-run::link; content = 'details'),
+        (instance rich-run::plain; content = ' or select '), (instance rich-run::tag; content = '#display'),
+        (instance rich-run::plain; content = '.')
+    typography = function;
+        heading; 'Typography and rich text'
+        selectable-text; 'Body copy can be selected and copied. 中文与 English can share a line.'
+        state.paragraph; runs
+    symbols = function;
+        heading; 'Icons, keycaps and badges'
+        icons = function;
+            icon; (instance display-icon::folder;)
+            icon; (instance display-icon::file;)
+            icon; (instance display-icon::warning;)
+            icon; (instance display-icon::star;), size = 26
+            badge; 'Draft'
+        row; icons, gap = 12
+        shortcut = function;
+            text; 'Move focus with'
+            kbd; 'Tab'
+            text; 'or reverse direction with'
+            kbd; 'Shift+Tab'
+        row; shortcut, gap = 6
+    imagery = function;
+        heading; 'Bitmap and avatars'
+        people = function;
+            text; 'Picture or initials'
+            face = function;
+                avatar; 'Ada Lovelace', picture = picture, size = 44
+                avatar; 'Grace Hopper', size = 44
+            row; face
+            text; 'Team · 5 people'
+            team = function;
+                avatar; 'Ada Lovelace', picture = picture
+                avatar; 'Grace Hopper'
+                avatar; 'Alan Turing'
+                avatar; 'Barbara Liskov'
+                avatar; 'Edsger Dijkstra'
+            avatar-group; team, max-visible = 3
+        examples = function;
+            if picture != none
+                image; picture, 'Pixel-art sunset reflected in a lake', width = 180, height = 120
+            column; people
+        row; examples, gap = 20
+    progress-panel = function;
+        heading; 'Progress and alerts'
+        text; 'Drag the slider to set completion.'
+        state.completion;
+        state.feedback;
+    loading-panel = function;
+        heading; 'Loading placeholders'
+        if state.loading
+            if button; 'Show loaded profile'
+                state.loading = false
+        else if button; 'Show loading state'
+            state.loading = true
+        if state.loading
+            waiting = function;
+                spinner;
+                text; 'Loading profile…'
+            row; waiting
+            placeholder = function;
+                skeleton; 40, 40, round = true
+                lines = function;
+                    skeleton; 150, 16
+                    skeleton; 108, 12
+                column; lines, gap = 5
+            row; placeholder, gap = 12
+        else
+            profile = function;
+                avatar; 'Grace Hopper', size = 40
+                details = function;
+                    text; 'Grace Hopper'
+                    text; 'Profile loaded'
+                column; details, gap = 5
+            row; profile, gap = 12
+    results = function;
+        heading; 'Empty results'
+        if state.has-result
+            text; 'Sample project'
+            if button; 'Clear result'
+                state.has-result = false
+        else
+            actions = function;
+                if button; 'Add sample project', primary = true
+                    state.has-result = true
+            empty; 'No projects', 'Add a sample to fill the list.', glyph = (instance display-icon::folder;), actions = actions
+    return function;
+        page-title; 'Text and display'
+        card; typography
+        card; symbols
+        card; imagery
+        card; progress-panel
+        card; loading-panel
+        card; results

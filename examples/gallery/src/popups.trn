@@ -1,0 +1,244 @@
+namespace app
+
+from /streaky/cpui import
+    alert-dialog, badge, button, card, checkbox, close-dialog, close-popover,
+    close-toast, context-menu, dialog, drawer, dropdown-menu, flow, heading,
+    hover-card, menu, menu-bar, menu-item, menu-label, menu-separator,
+    open-dialog, popover, popup-align, popup-side, sheet, slider, spacer, submenu,
+    text, text-input, toast, toast-tone, tooltip, tooltip-with
+
+class popup-note
+    title string = 'Release notes'
+    draft-title string = ''
+    estimate float64 = 30.0
+    draft-estimate float64 = 30.0
+    pinned bool = false
+    reviewed bool = false
+    archived bool = false
+    show-estimate bool = true
+    show-review bool = true
+    previewing bool = false
+    last-snapshot string = ''
+
+    function summary;
+        heading; this.title
+        if this.archived
+            badge; 'Archived'
+        else if this.pinned
+            badge; 'Pinned'
+        else
+            badge; 'Active'
+        if this.show-estimate
+            text; 'Estimated review: ' + this.estimate + ' minutes'
+        if this.show-review
+            if this.reviewed
+                text; 'Review status: reviewed'
+            else
+                text; 'Review status: pending'
+        if this.last-snapshot != ''
+            text; 'Last snapshot: ' + this.last-snapshot
+
+    mutable function begin-rename;
+        this.draft-title = this.title
+        open-dialog; 'gallery-note-rename'
+
+    mutable function rename;
+        text-input; this.draft-title, 'Note title'
+        if button; 'Save title', primary = true, enabled = this.draft-title != ''
+            this.title = this.draft-title
+            close-dialog; 'gallery-note-rename'
+            toast; 'Note renamed', this.title, (instance toast-tone::success;)
+        if button; 'Cancel'
+            close-dialog; 'gallery-note-rename'
+
+    mutable function begin-estimate;
+        this.draft-estimate = this.estimate
+        open-dialog; 'gallery-note-estimate'
+
+    mutable function edit-estimate;
+        text; this.draft-estimate + ' minutes'
+        slider; this.draft-estimate, minimum = 5.0, maximum = 90.0
+        if button; 'Apply estimate', primary = true
+            this.estimate = this.draft-estimate
+            close-dialog; 'gallery-note-estimate'
+
+    mutable function view-settings;
+        checkbox; 'Show review estimate', this.show-estimate
+        checkbox; 'Show review status', this.show-review
+        spacer;
+        if button; 'Done', primary = true
+            close-dialog; 'gallery-note-settings'
+
+    mutable function display-menu;
+        menu-label; 'Visible on this page'
+        if menu-item; 'Review estimate', checked = this.show-estimate
+            this.show-estimate = not this.show-estimate
+        if menu-item; 'Review status', checked = this.show-review
+            this.show-review = not this.show-review
+        menu-separator;
+        if menu-item; 'Show both', enabled = not (this.show-estimate and this.show-review)
+            this.show-estimate = true
+            this.show-review = true
+
+    mutable function archive-menu;
+        menu-label; 'Note actions'
+        if menu-item; 'Rename…', enabled = not this.archived
+            this.begin-rename;
+        menu-separator;
+        if menu-item; 'Archive', 'Keep the note, but mark it inactive', enabled = not this.archived
+            this.archived = true
+            toast; 'Note archived', 'Right-click the note to restore it.'
+        if menu-item; 'Restore', enabled = this.archived
+            this.archived = false
+            toast; 'Note restored', tone = (instance toast-tone::success;)
+
+    mutable function edit-pin;
+        checkbox; 'Pin this note', this.pinned
+        if button; 'Done', primary = true
+            close-popover;
+
+    mutable function toggle-pin;
+        this.pinned = not this.pinned
+
+    mutable function toggle-review;
+        this.reviewed = not this.reviewed
+
+    mutable function snapshot;
+        this.last-snapshot = this.title
+        toast; 'Snapshot saved', 'Saved the current title for this session.', (instance toast-tone::success;)
+
+    mutable function snapshot-menu;
+        if menu-item; 'Save current title'
+            this.snapshot;
+        if menu-item; 'Clear snapshot', enabled = this.last-snapshot != ''
+            this.last-snapshot = ''
+            toast; 'Snapshot cleared'
+
+    mutable function start-preview;
+        this.previewing = true
+        toast; 'Preparing preview…', 'Use Finish preview to complete this demonstration.', identity = 'gallery-note-preview', persistent = true
+
+    mutable function finish-preview;
+        this.previewing = false
+        close-toast; 'gallery-note-preview'
+        toast; 'Preview ready', this.title + ' is ready to review.', (instance toast-tone::success;)
+
+    mutable function reset;
+        this.title = 'Release notes'
+        this.estimate = 30.0
+        this.pinned = false
+        this.reviewed = false
+        this.archived = false
+        this.show-estimate = true
+        this.show-review = true
+        this.previewing = false
+        this.last-snapshot = ''
+        close-toast; 'gallery-note-preview'
+        toast; 'Note reset', tone = (instance toast-tone::success;)
+
+function make-popups-page function to none;
+    state shared ref popup-note = shared ref (instance popup-note;)
+    summary = function;
+        state.summary;
+        text; 'Try the controls below to change this note. State is kept while you browse the gallery.'
+    rename = function;
+        state.rename;
+    estimate = function;
+        state.edit-estimate;
+    settings = function;
+        state.view-settings;
+    modal-buttons = function;
+        if button; 'Rename…'
+            state.begin-rename;
+        if button; 'Set review estimate…'
+            state.begin-estimate;
+        if button; 'View settings…'
+            open-dialog; 'gallery-note-settings'
+        if button; 'Reset note…'
+            open-dialog; 'gallery-note-reset'
+    modals = function;
+        heading; 'Dialog, drawer, sheet and alert dialog'
+        text; 'Rename in a dialog, adjust the estimate in a draggable drawer, or edit view settings in a side sheet.'
+        flow; modal-buttons
+        dialog; 'gallery-note-rename', 'Rename note', rename
+        drawer; 'gallery-note-estimate', 'Review estimate', estimate, 'Drag the handle down to dismiss without applying.'
+        sheet; 'gallery-note-settings', 'View settings', settings, 'These settings apply immediately.', size = 340
+        if alert-dialog; 'gallery-note-reset', 'Reset this note?', 'This discards edits and clears the saved snapshot.', confirm = 'Reset note', cancel = 'Keep edits', danger = true
+            state.reset;
+    pin-settings = function;
+        heading; 'Pin note'
+        text; 'Changes apply immediately. Click outside or press Escape to dismiss.'
+        state.edit-pin;
+    choices = function;
+        state.display-menu;
+    anchored-buttons = function;
+        popover; 'Pin settings', pin-settings, width = 270
+        dropdown-menu; 'Display options', choices, alignment = (instance popup-align::end;)
+    anchored = function;
+        heading; 'Popover and dropdown menu'
+        text; 'Open a small panel, or switch several menu options without closing the menu.'
+        flow; anchored-buttons
+    right-click-target = function;
+        text; state.title
+        text; 'Right-click this area to rename, archive or restore the note.'
+    context-actions = function;
+        state.archive-menu;
+    snapshots = function;
+        state.snapshot-menu;
+    note-actions = function;
+        menu-label; 'Current note'
+        if menu-item; 'Rename…'
+            state.begin-rename;
+        submenu; 'Snapshots', snapshots
+        menu-separator;
+        if menu-item; 'Reset note…', danger = true
+            open-dialog; 'gallery-note-reset'
+    review-actions = function;
+        menu-label; 'Flags'
+        if menu-item; 'Pinned', checked = state.pinned
+            state.toggle-pin;
+        if menu-item; 'Reviewed', checked = state.reviewed
+            state.toggle-review;
+    bar = function;
+        menu; 'Note', note-actions
+        menu; 'Review', review-actions
+    menus = function;
+        heading; 'Menu bar and context menu'
+        menu-bar; bar
+        context-menu; right-click-target, context-actions
+    snapshot-hint = function;
+        text; 'Save a title snapshot'
+        text; 'Copies the current title into the summary. No files are written.'
+    pin-card = function;
+        heading; state.title
+        text; 'Pin a note to keep it marked in the summary.'
+        if button; 'Toggle pin', primary = true
+            state.toggle-pin;
+    hover-buttons = function;
+        if tooltip; 'Toggle reviewed', 'Mark the note reviewed or return it to pending.'
+            state.toggle-review;
+        if tooltip-with; 'Save snapshot', 'Save the current title for this session.', snapshot-hint, side = (instance popup-side::top;), alignment = (instance popup-align::center;), delay-ms = 600
+            state.snapshot;
+        if hover-card; 'Preview pin controls', pin-card, width = 260
+            state.toggle-pin;
+    hover-section = function;
+        heading; 'Tooltips and hover card'
+        text; 'Hover or focus the buttons for short help, a delayed rich tooltip, or an interactive card. Clicking the pin trigger also toggles the pin.'
+        flow; hover-buttons
+    preview-buttons = function;
+        if button; 'Start preview', enabled = not state.previewing
+            state.start-preview;
+        if button; 'Finish preview', enabled = state.previewing
+            state.finish-preview;
+    notifications = function;
+        heading; 'Toasts'
+        text; 'Start a persistent notification, then finish the preview to replace it with a timed success message.'
+        flow; preview-buttons
+    draw = function;
+        card; summary
+        card; anchored
+        card; modals
+        card; menus
+        card; hover-section
+        card; notifications
+    return draw

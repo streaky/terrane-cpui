@@ -1,0 +1,20 @@
+namespace app
+
+from /core/errors import throwable
+from /core/testing import assert-equal-bool
+from /streaky/cpui import preview
+
+# A page must render content below the shared toolbar. Keep one gallery alive
+# across all previews to exercise retained models and deferred paint callbacks.
+function test-gallery-pages throws throwable;
+    pages shared ref navigation = shared ref (instance navigation;)
+    draw = make-gallery; pages
+    pages.active = ''
+    blank = preview; 920, 760, draw
+    for name in (list; 'Display', 'Choices', 'Editors', 'Forms', 'Data', 'Popups', 'Layout', 'Drawing')
+        pages.active = name
+        pixels = preview; 920, 760, draw
+        offset = 920 * 180 * 4
+        while offset < pixels.length and pixels[offset] == blank[offset]
+            offset = offset + 4
+        assert-equal-bool; offset < pixels.length, true

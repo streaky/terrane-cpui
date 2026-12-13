@@ -1,0 +1,112 @@
+format: 1
+id: cpui.tutorial.first-window
+kind: topic
+surface: null
+lifecycle:
+  status: current
+  stability: experimental
+  since: "unversioned"
+  deprecated-since: null
+  removed-in: null
+  replacement: null
+documentation:
+  status: complete
+  title: Build a greeting window
+  title-style: text
+  summary: Keep the name in a model and use its current value to draw the greeting.
+  tags: [cpui, tutorial, state, layout]
+  blocks:
+    - type: markdown
+      markdown: |-
+        Use the manifest from [[cpui.guide.introduction#dependency]]. The window
+        will ask for a name, display a greeting as you type and let you clear the
+        name without closing the window.
+  sections:
+    - id: application
+      title: Draw the current name
+      blocks:
+        - type: markdown
+          markdown: |-
+            Save this complete program as `src/main.trn` in the application.
+        - type: example
+          id: greeting
+          title: Greeting application
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            namespace app
+
+            from /streaky/cpui import window, run, column, heading, text-input, text, button, close-window
+
+            class greeting
+                name string = ''
+
+                mutable function draw;
+                    heading; 'Welcome'
+                    text-input; this.name, 'Your name'
+                    if button; 'Clear', enabled = this.name != ''
+                        this.name = ''
+                    if this.name != ''
+                        text; 'Hello, ' + this.name
+                    if button; 'Done', primary = true
+                        close-window;
+
+            function main;
+                model shared ref greeting = shared ref (instance greeting;)
+                content = function;
+                    model.draw;
+                draw = function;
+                    column; content, gap = 12, padding = 24
+                run; (instance window; 'Greeting', 400, 320), draw
+          response: null
+          diagnostic: null
+          markdown: null
+        - type: example
+          id: start
+          title: Run from the application directory
+          language: sh
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            terrane run .
+          response: null
+          diagnostic: null
+          markdown: null
+        - type: markdown
+          markdown: |-
+            Type a name. **Clear** becomes available and the greeting appears.
+            Press **Clear** to remove the greeting, or **Done** to return from `run`.
+    - id: state
+      title: Keep the model between passes
+      blocks:
+        - type: markdown
+          markdown: |-
+            `main` creates the model once. The captured `shared ref` lets each
+            drawing pass reach the same model. Creating the model inside `draw`
+            would reset the name on every pass. A single frame can use more than
+            one pass; see [[cpui.api.windows#scope]].
+
+            **Clear** assigns an empty name only when `button` returns `true`.
+            The greeting uses the name in the model after the button call, without
+            depending on how many passes the frame takes.
+    - id: composition
+      title: Compose the layout
+      blocks:
+        - type: markdown
+          markdown: |-
+            `column` calls `content` synchronously. Its padding surrounds the whole
+            group; its gap separates adjacent controls. A child can call another
+            layout, such as a `row` containing both buttons. For a changing list,
+            use [[cpui.api.controls#layout]] to keep identity tied to the item rather
+            than its position.
+  see-also:
+    - cpui.guide.forms
+    - cpui.api.windows
+    - cpui.api.controls
+provenance:
+  specification: []
+  conformance: []
+  compiler: null

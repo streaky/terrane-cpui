@@ -1,0 +1,205 @@
+namespace streaky/cpui
+
+from /core/collections import list
+from /core/errors import throwable
+from /core/testing import assert-equal-bool, assert-equal-float64, assert-equal-int
+
+private class editor-probe
+    changed bool = false
+    time clock-time|none = none
+    day calendar-date|none = none
+    span calendar-span|none = none
+    accent rgba-color = instance rgba-color;
+    amount float64 = 0.0
+    low float64 = 0.0
+    high float64 = 0.0
+
+    # A preview may draw more than once. Remember a change on any pass.
+    mutable function draw-time;
+        if time-input; this.time, step = 15
+            this.changed = true
+
+    mutable function draw-day; popup bool
+        if popup
+            if date-picker; this.day, 'No day selected'
+                this.changed = true
+        else if calendar; this.day
+            this.changed = true
+
+    mutable function draw-span; popup bool
+        if popup
+            if date-range-picker; this.span, 'No span selected'
+                this.changed = true
+        else if calendar-range; this.span
+            this.changed = true
+
+    mutable function draw-color; opacity bool
+        if color-picker; this.accent, opacity = opacity
+            this.changed = true
+
+    mutable function draw-number; decimals uint8
+        if number-input; this.amount, 0.0, 10.0, step = 0.25, decimals = decimals
+            this.changed = true
+
+    mutable function draw-range;
+        if range-slider; this.low, this.high, 0.0, 10.0, step = 2.0
+            this.changed = true
+
+private function preview-time bytes throws throwable; expected clock-time|none
+    model shared ref editor-probe = shared ref (instance editor-probe;)
+    model.time = expected
+    draw = function;
+        model.draw-time;
+    rendered = preview; 320, 80, draw
+    assert-equal-bool; model.changed, false
+    actual = model.time
+    assert-equal-bool; actual == none, expected == none
+    if actual != none
+        if expected != none
+            assert-equal-int; actual.hour, expected.hour
+            assert-equal-int; actual.minute, expected.minute
+    return rendered
+
+function test-time-input-shows-invalid-clocks-as-unset throws throwable;
+    unset = preview-time; none
+    valid = instance clock-time; 23, 59
+    invalid-hour = instance clock-time; 24, 59
+    invalid-minute = instance clock-time; 23, 60
+    assert-equal-bool; (preview-time; valid) != unset, true
+    assert-equal-bool; (preview-time; invalid-hour) == unset, true
+    assert-equal-bool; (preview-time; invalid-minute) == unset, true
+
+private function expect-day throws throwable; actual calendar-date, expected calendar-date
+    assert-equal-int; actual.year, expected.year
+    assert-equal-int; actual.month, expected.month
+    assert-equal-int; actual.day, expected.day
+
+private function preview-day bytes throws throwable; expected calendar-date|none, popup bool
+    model shared ref editor-probe = shared ref (instance editor-probe;)
+    model.day = expected
+    draw = function;
+        model.draw-day; popup
+    rendered = preview; 320, 280, draw
+    assert-equal-bool; model.changed, false
+    actual = model.day
+    assert-equal-bool; actual == none, expected == none
+    if actual != none
+        if expected != none
+            expect-day; actual, expected
+    return rendered
+
+function test-date-editors-keep-stored-dates throws throwable;
+    valid = instance calendar-date; 2024, 2, 29
+    invalid = instance calendar-date; 2026, 2, 30
+    another-month = instance calendar-date; 2026, 7, 12
+    for popup in (list; true, false)
+        unset = preview-day; none, popup
+        rejected = preview-day; invalid, popup
+        selected = preview-day; valid, popup
+        if popup
+            assert-equal-bool; rejected == unset, true
+            assert-equal-bool; selected != unset, true
+        else
+            # Empty inline calendars show the current month. Compare fixed dates instead.
+            assert-equal-bool; selected != (preview-day; another-month, popup), true
+
+private function preview-span bytes throws throwable; expected calendar-span|none, popup bool
+    model shared ref editor-probe = shared ref (instance editor-probe;)
+    model.span = expected
+    draw = function;
+        model.draw-span; popup
+    rendered = preview; 320, 280, draw
+    assert-equal-bool; model.changed, false
+    actual = model.span
+    assert-equal-bool; actual == none, expected == none
+    if actual != none
+        if expected != none
+            expect-day; actual.start, expected.start
+            expect-day; actual.end, expected.end
+    return rendered
+
+function test-date-range-editors-keep-stored-endpoints throws throwable;
+    early = instance calendar-date; 2026, 2, 23
+    late = instance calendar-date; 2026, 3, 4
+    invalid = instance calendar-date; 2026, 2, 30
+    ordered = instance calendar-span; early, late
+    reversed = instance calendar-span; late, early
+    invalid-start = instance calendar-span; invalid, late
+    invalid-end = instance calendar-span; early, invalid
+    for popup in (list; true, false)
+        unset = preview-span; none, popup
+        rejected-start = preview-span; invalid-start, popup
+        rejected-end = preview-span; invalid-end, popup
+        selected = preview-span; ordered, popup
+        backwards = preview-span; reversed, popup
+        if popup
+            assert-equal-bool; rejected-start == unset, true
+            assert-equal-bool; rejected-end == unset, true
+            assert-equal-bool; selected != unset, true
+            assert-equal-bool; backwards == selected, true
+        else
+            later = instance calendar-span; late, late
+            assert-equal-bool; selected != (preview-span; later, popup), true
+
+private function preview-color bytes throws throwable; expected rgba-color, opacity bool
+    model shared ref editor-probe = shared ref (instance editor-probe;)
+    model.accent = expected
+    draw = function;
+        model.draw-color; opacity
+    rendered = preview; 320, 80, draw
+    assert-equal-bool; model.changed, false
+    assert-equal-int; model.accent.red, expected.red
+    assert-equal-int; model.accent.green, expected.green
+    assert-equal-int; model.accent.blue, expected.blue
+    assert-equal-int; model.accent.alpha, expected.alpha
+    return rendered
+
+function test-color-picker-keeps-and-shows-stored-alpha throws throwable;
+    accent = instance rgba-color; {
+        red = 38
+        green = 99
+        blue = 235
+        alpha = 73 }
+    rgb-only = preview-color; accent, false
+    with-opacity = preview-color; accent, true
+    accent.alpha = 255
+    opaque = preview-color; accent, false
+    assert-equal-bool; rgb-only != with-opacity, true
+    assert-equal-bool; rgb-only != opaque, true
+
+private function preview-number bytes throws throwable; expected float64, decimals uint8
+    model shared ref editor-probe = shared ref (instance editor-probe;)
+    model.amount = expected
+    draw = function;
+        model.draw-number; decimals
+    rendered = preview; 320, 80, draw
+    assert-equal-bool; model.changed, false
+    assert-equal-float64; model.amount, expected
+    return rendered
+
+function test-number-input-displays-without-rounding-or-clamping-model throws throwable;
+    two-places = preview-number; 1.625, 2
+    three-places = preview-number; 1.625, 3
+    outside-bounds = preview-number; 12.625, 3
+    at-bound = preview-number; 10.0, 3
+    assert-equal-bool; two-places != three-places, true
+    assert-equal-bool; outside-bounds != at-bound, true
+
+private function preview-range bytes throws throwable; low float64, high float64
+    model shared ref editor-probe = shared ref (instance editor-probe;)
+    model.low = low
+    model.high = high
+    draw = function;
+        model.draw-range;
+    rendered = preview; 320, 80, draw
+    assert-equal-bool; model.changed, false
+    assert-equal-float64; model.low, low
+    assert-equal-float64; model.high, high
+    return rendered
+
+function test-range-slider-shows-ordered-thumbs-without-changing-model throws throwable;
+    ordered = preview-range; 2.5, 7.5
+    reversed = preview-range; 7.5, 2.5
+    narrower = preview-range; 2.5, 4.5
+    assert-equal-bool; ordered == reversed, true
+    assert-equal-bool; ordered != narrower, true

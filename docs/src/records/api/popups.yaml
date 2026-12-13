@@ -1,0 +1,191 @@
+format: 1
+id: cpui.api.popups
+kind: topic
+surface: null
+lifecycle:
+  status: current
+  stability: experimental
+  since: "unversioned"
+  deprecated-since: null
+  removed-in: null
+  replacement: null
+documentation:
+  status: complete
+  title: Popups, menus and notifications
+  title-style: text
+  summary: Anchor overlays, ask for confirmation, run menu actions and notify the user.
+  tags: [cpui, api, popups, dialogs, menus, notifications]
+  blocks:
+    - type: markdown
+      markdown: |-
+        Import these controls from `/streaky/cpui` and call them in the current
+        drawing scope. CPUI keeps the opening, dismissal and focus state; keep
+        application data, such as a modal's draft or menu checkmarks, in your own
+        model. Declare overlay content each frame, but perform changes in
+        response to clicks or another explicit event. The Popups gallery shows
+        these controls working together on an editable note.
+  sections:
+    - id: anchored
+      title: Anchor a panel to a button
+      blocks:
+        - type: markdown
+          markdown: |-
+            `popover; caption, children` draws a button that toggles an anchored
+            panel. Its child function draws ordinary controls. Escape or clicking
+            outside dismisses it; call `close-popover` inside the panel when an
+            action should dismiss it explicitly.
+
+            `popover`, `dropdown-menu`, `tooltip-with` and `hover-card` take a
+            `side` (`popup-side`: `top`, `right`, `bottom`, `left`) and an
+            `alignment` (`popup-align`: `start`, `center`, `end`). The defaults
+            are `bottom` and `start`. CPUI may change placement to fit the window.
+            For a popover or hover card, supply `width` in logical pixels or
+            omit it to size to the content.
+        - type: example
+          id: anchored-panel
+          title: Dismiss a popover from its own content
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            help = function;
+                text; 'Pinned notes remain marked in the summary.'
+                if button; 'Done'
+                    close-popover;
+            popover; 'About pinning', help, width = 270
+          response: null
+          diagnostic: null
+          markdown: null
+    - id: modals
+      title: Open a modal by identity
+      blocks:
+        - type: markdown
+          markdown: |-
+            On an event, call `open-dialog; identity`. Draw `dialog`, `drawer`
+            or `sheet` with the same `identity`, a `title` and a `children`
+            function. Use a different stable identity for every modal in a
+            window. Call `close-dialog; identity` to dismiss it yourself, or
+            query `dialog-dismissed; identity` after drawing to detect user
+            dismissal, for example to discard a draft. Explicit closes and
+            confirmation do not count as user dismissal.
+
+            A dialog is centered. A drawer rises from the bottom and can be
+            dragged down by its handle; its optional `width` sets the content
+            width. A sheet sits against the `side` of the window (right by
+            default). Its `size` sets how far it extends into the window:
+            width for left or right, height for top or bottom. Both take an
+            optional `description`; sizes are logical pixels. Escape or
+            clicking the scrim closes these panels.
+
+            `alert-dialog; identity, title` returns `true` on confirmation and
+            closes itself. Pass `description`, `confirm` or `cancel` to tailor the
+            question and labels. Omit labels to keep the localized defaults.
+            `danger = true` emphasizes the confirm button and initially focuses
+            Cancel. Escape cancels; clicking the scrim does not act on a question.
+        - type: example
+          id: confirm-reset
+          title: Apply a reset only on confirmation
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            if button; 'Reset settings…'
+                open-dialog; 'reset-settings'
+            if alert-dialog; 'reset-settings', 'Reset all settings?', confirm = 'Reset', danger = true
+                settings.reset;
+                toast; 'Settings reset', tone = (instance toast-tone::success;)
+          response: null
+          diagnostic: null
+          markdown: null
+    - id: menus
+      title: Group commands and toggles
+      blocks:
+        - type: markdown
+          markdown: |-
+            `dropdown-menu; caption, children` opens a menu from a button.
+            `context-menu; target, children, padding = 12` draws the `target`
+            function in a padded area and opens the menu when the user
+            right-clicks there. `menu-bar; children` groups `menu; caption,
+            children` entries. Use `submenu; caption, children` inside a menu
+            to group nested actions; set `enabled = false` when unavailable.
+
+            `menu-label; content` identifies a group and `menu-separator`
+            divides groups. `menu-item; caption` returns `true` on activation;
+            the app decides what to do. Set `description` for a second line,
+            `enabled = false` when unavailable or `danger = true` for a
+            destructive command. For a toggle, pass `checked` as the current
+            boolean. Toggled items leave the menu open; update your value when
+            the item returns `true`. Omit `checked` for a regular command.
+        - type: example
+          id: menu-toggle
+          title: Toggle a view option without closing the menu
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            choices = function;
+                menu-label; 'Show'
+                if menu-item; 'Review estimate', checked = state.show-estimate
+                    state.toggle-estimate;
+                menu-separator;
+                if menu-item; 'Reset view'
+                    state.reset-view;
+            dropdown-menu; 'Display options', choices
+          response: null
+          diagnostic: null
+          markdown: null
+    - id: hover
+      title: Offer help and interactive previews
+      blocks:
+        - type: markdown
+          markdown: |-
+            `tooltip; caption, description` attaches plain help to a button.
+            `tooltip-with; caption, description, children` draws richer help
+            and optionally accepts a specific `delay-ms`. Its `description`
+            is still read by assistive technology. A tooltip can stay visible
+            after the pointer leaves if the trigger has keyboard focus. Escape
+            or activating the trigger dismisses it. Tooltip content is
+            read-only; use a hover card for actions.
+
+            `hover-card; caption, children` opens an interactive panel while
+            the trigger is hovered or has keyboard focus. All three controls
+            return `true` if their trigger button was activated, so the button
+            can perform a corresponding action without relying on hover.
+    - id: toasts
+      title: Notify without blocking the window
+      blocks:
+        - type: markdown
+          markdown: |-
+            `toast; title` queues a notification. Optional `description` adds
+            detail, and `tone` is a `toast-tone`: `neutral` (the default), `accent`,
+            `success`, `warning` or `danger`. Call it on an event, not every draw;
+            another toast with the same identity replaces the message and resets
+            its timer. Without an explicit `identity`, the title is the identity.
+            Set `persistent = true` for a message that should not time out and
+            pass its identity to `close-toast` when it is no longer relevant.
+        - type: example
+          id: preview-toast
+          title: Keep progress visible until completion
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            if button; 'Start preview'
+                toast; 'Preparing preview…', identity = 'preview', persistent = true
+            if button; 'Finish preview'
+                close-toast; 'preview'
+                toast; 'Preview ready', tone = (instance toast-tone::success;)
+          response: null
+          diagnostic: null
+          markdown: null
+  see-also:
+    - cpui.api.controls
+    - cpui.api.windows
+provenance:
+  specification: []
+  conformance: []
+  compiler: null

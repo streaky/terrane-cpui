@@ -1,0 +1,183 @@
+format: 1
+id: cpui.api.choices
+kind: topic
+surface: null
+lifecycle:
+  status: current
+  stability: experimental
+  since: "unversioned"
+  deprecated-since: null
+  removed-in: null
+  replacement: null
+documentation:
+  status: complete
+  title: Choices and navigation
+  title-style: text
+  summary: Edit single and multiple selections, press toggles, and show the active page.
+  tags: [cpui, api, controls, choices, navigation]
+  blocks:
+    - type: markdown
+      markdown: |-
+        Import these functions from `/streaky/cpui` and call them during a draw.
+        Keep the selection in the application model between draws. Pass a writable
+        variable or field for `current` or `pressed`; the result is `true` when
+        the control changes that value in the current draw.
+        A `caption` can be a string literal or any string expression.
+
+        Controls that take `labels` borrow a stored list: pass a named variable
+        or field, not a list expression. Create fixed label lists once rather
+        than rebuilding them in every draw. These controls identify choices by
+        zero-based position. Start a required selection at a valid index. If
+        you reorder or remove options, update the stored indices to match.
+        For `radio` and `sidebar-item`, you supply the choice IDs yourself, so
+        those IDs need not be consecutive.
+  sections:
+    - id: exclusive
+      title: Choose exactly one
+      blocks:
+        - type: example
+          id: exclusive-api
+          title: Radio and segmented signatures
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            public function radio bool; caption string, current mutable ref uint32, choice uint32, enabled bool = true
+            public function radio-group bool; caption string, current mutable ref uint32, labels ref list of string, horizontal bool = false
+            public function segmented bool; caption string, current mutable ref uint32, labels ref list of string, fill bool = false
+          response: null
+          diagnostic: null
+          markdown: null
+        - type: markdown
+          markdown: |-
+            For standalone radios, bind all items in a set to the same `current`
+            field and give each its own `choice` ID. Use `radio-group` for a
+            keyboard-navigable group from a label list. Its default layout is
+            vertical; set `horizontal` for a row. Use `segmented` for a compact
+            strip with one selected segment. `fill` expands it to the available
+            width. The group captions name the controls for assistive technology;
+            draw a separate visible label when needed.
+        - type: example
+          id: density-example
+          title: Name a radio group with a literal
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            from /core/collections import list
+            from /streaky/cpui import radio-group, text
+
+            density-labels = list; 'Comfortable', 'Compact'
+            density uint32 = 0
+            # In a draw, use the stored selection and label list.
+            text; 'Interface density'
+            radio-group; 'Interface density', density, density-labels, horizontal = true
+          response: null
+          diagnostic: null
+          markdown: null
+    - id: dropdowns
+      title: Choose from a list
+      blocks:
+        - type: example
+          id: dropdown-api
+          title: Select and combobox signatures
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            public function select-box bool; current mutable ref uint32, labels ref list of string, fill bool = false, enabled bool = true
+            public function combobox bool; current mutable ref uint32, labels ref list of string, placeholder string = '', fill bool = false, enabled bool = true
+            public function multi-combobox bool; current mutable ref list of uint32, labels ref list of string, placeholder string = '', fill bool = false, enabled bool = true
+          response: null
+          diagnostic: null
+          markdown: null
+        - type: markdown
+          markdown: |-
+            Use `select-box` for a short menu and `combobox` to filter choices
+            by typing. `multi-combobox` stores indices in the order they were
+            selected. Choose an option again or remove its chip to deselect it;
+            Backspace in the empty input removes the last chip. Use `fill` to
+            expand a control and `enabled = false` to leave it visible but inactive.
+        - type: example
+          id: format-example
+          title: Show the chosen format
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            from /core/collections import list
+            from /streaky/cpui import select-box, text
+
+            formats = list; 'Markdown', 'Plain text', 'HTML'
+            format-choice uint32 = 0
+            # In a draw, borrow both fields rather than rebuilding the list.
+            select-box; format-choice, formats
+            text; 'Exporting as ' + formats[format-choice]
+          response: null
+          diagnostic: null
+          markdown: null
+    - id: toggles
+      title: Press or release a choice
+      blocks:
+        - type: example
+          id: toggle-api
+          title: Pressed button signatures
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            public function toggle-button bool; caption string, pressed mutable ref bool, outline bool = false, enabled bool = true
+            public function toggle-group bool; caption string, current mutable ref (uint32|none), labels ref list of string, outline bool = false
+            public function multi-toggle-group bool; caption string, current mutable ref list of uint32, labels ref list of string, outline bool = false
+          response: null
+          diagnostic: null
+          markdown: null
+        - type: markdown
+          markdown: |-
+            `toggle-button` looks like a button with a persistent pressed state,
+            unlike the `toggle` switch in [[cpui.api.controls#editors]]. Set
+            `outline` for a bordered style. A `toggle-group` allows one pressed
+            option or `none`: pressing the selected button again clears it.
+            `multi-toggle-group` allows any number and keeps indices in press
+            order. Both group captions name the group for assistive technology.
+    - id: navigation
+      title: Show the selected page
+      blocks:
+        - type: example
+          id: navigation-api
+          title: Tab and sidebar signatures
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            public function tabs bool; current mutable ref uint32, labels ref list of string, line bool = false, enabled bool = true
+            public function sidebar-item bool; caption string, current mutable ref uint32, choice uint32, badge-count uint32|none = none, enabled bool = true
+            public function sidebar-label; caption string
+          response: null
+          diagnostic: null
+          markdown: null
+        - type: markdown
+          markdown: |-
+            Tabs are raised by default. Set `line` for an underline on the active
+            tab. For a sidebar, use `sidebar-label` as a section heading and bind
+            each `sidebar-item` to the same page field. Supply `badge-count` to
+            show a count beside a row. Draw the page contents after the navigation
+            control so the application can use the updated selection immediately.
+
+            The gallery's Choices page demonstrates each control and reports the
+            current selection alongside it. Switching gallery pages leaves those
+            choices in the model.
+  see-also:
+    - cpui.api.controls
+    - cpui.api.form
+    - cpui.api.windows
+provenance:
+  specification: []
+  conformance: []
+  compiler: null

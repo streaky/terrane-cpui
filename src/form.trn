@@ -1,0 +1,27 @@
+namespace streaky/cpui
+
+# Create one per draw. Only the model persists: hiding a field immediately
+# removes its validation from the decision to submit.
+public class form
+    private has-error bool = false
+
+    function valid bool;
+        return not this.has-error
+
+    # A validator returns none for success, otherwise a user-facing reason.
+    # Check after editing so submission sees the value visible this frame.
+    mutable function field bool; caption string, value mutable ref string, validate function from ref string to (string|none), password bool = false
+        text; caption
+        changed = text-input; value, password = password
+        current = ref value
+        this.check; (validate; current)
+        return changed
+
+    # Also supports cross-field rules and controls other than text inputs.
+    mutable function check; problem string|none
+        if problem != none
+            this.has-error = true
+            text; problem
+
+    function submit bool; caption string
+        return button; caption, primary = true, enabled = (this.valid;)

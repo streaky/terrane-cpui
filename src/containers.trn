@@ -1,0 +1,157 @@
+namespace streaky/cpui
+
+from /core/collections import list
+
+# [cpui.scoped-builders] Each container lends its child callback a fresh Ui.
+# Keep the reborrow scoped here until projected FnOnce can enforce that lifetime.
+public function flow; children function to none, gap uint32 = 8
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            ui.flow().w_fill().gap(gap)
+                .children(|child| crate::cpui_host::scope(child, || { children(); }));
+        });
+
+public function grid; children function to none, minimum uint32 = 160, gap uint32 = 8
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            ui.grid(minimum).w_fill().gap(gap)
+                .children(|child| crate::cpui_host::scope(child, || { children(); }));
+        });
+
+public function grid-columns; children function to none, columns uint32, gap uint32 = 8
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            ui.grid_cols(columns).w_fill().gap(gap)
+                .children(|child| crate::cpui_host::scope(child, || { children(); }));
+        });
+
+public function stack; children function to none
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            ui.stack().w_fill()
+                .children(|child| crate::cpui_host::scope(child, || { children(); }));
+        });
+
+public function card; children function to none
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            ui.card()
+                .children(|child| crate::cpui_host::scope(child, || { children(); }));
+        });
+
+public function container; children function to none, padding uint32 = 12, gap uint32 = 8
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            ui.container(cpui::Style::column()).w_fill().p(padding).gap(gap).bg_muted().rounded_md()
+                .children(|child| crate::cpui_host::scope(child, || { children(); }));
+        });
+
+public function form-layout; children function to none
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            ui.form()
+                .children(|child| crate::cpui_host::scope(child, || { children(); }));
+        });
+
+public function overlay; children function to none, x float32, y float32
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            ui.overlay(cpui::Place::At(x, y)).bg_surface().p(12).bordered().rounded_md()
+                .children(|child| crate::cpui_host::scope(child, || { children(); }));
+        });
+
+public function scroll; children function to none, gap uint32 = 8, padding uint32 = 0, height uint32 = 0
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            let area = ui.scroll().w_fill().gap(gap).p(padding);
+            let area = if height == 0 { area.h_fill() } else { area.h(height) };
+            area.children(|child| crate::cpui_host::scope(child, || { children(); }));
+        });
+
+public function available-width float32;
+    return rust
+        crate::cpui_host::with_ui(|ui| ui.available_width())
+
+public function vertical-separator;
+    rust
+        crate::cpui_host::with_ui(|ui| ui.vertical_separator());
+
+public function labelled-field; caption string, children function to none, hint string = ''
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            let field = ui.field(&caption);
+            let field = if hint.is_empty() { field } else { field.description(&hint) };
+            field.children(|child| crate::cpui_host::scope(child, || { children(); }));
+        });
+
+public function collapsible; caption string, children function to none, expanded bool = false
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            ui.collapsible(&caption).default_open(expanded)
+                .children(|child| crate::cpui_host::scope(child, || { children(); }));
+        });
+
+public function accordion; captions ref list of string, content function from uint32 to none, initial-section uint32 = 0, expanded bool = true
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            let group = ui.accordion();
+            let group = if expanded { group.default_open(initial_section as usize) } else { group };
+            group.children(|group| {
+                for (i, caption) in captions.as_slice().iter().enumerate() {
+                    group.item(caption).children(|child| {
+                        crate::cpui_host::scope(child, || { content(i as u32); });
+                    });
+                }
+            });
+        });
+
+public function split-pane; size mutable ref float32, first function to none, second function to none, height uint32 = 120, vertical bool = false
+    rust
+        crate::cpui_host::with_ui(|ui| {
+            ui.column().w_fill().h(height).bordered().rounded_md().children(|ui| {
+                let panes = ui.resizable(size);
+                let panes = if vertical { panes.vertical() } else { panes };
+                panes.first(|child| crate::cpui_host::scope(child, || { first(); }))
+                    .second(|child| crate::cpui_host::scope(child, || { second(); }));
+            });
+        });
+
+public class panel-bounds
+    x float32 = 80.0
+    y float32 = 120.0
+    width float32 = 280.0
+    height float32 = 160.0
+
+public function floating-panel bool; caption string, bounds mutable ref panel-bounds, children function to none
+    # Write back the two tuples after the consuming builder releases its loans.
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            let mut at = (bounds.x, bounds.y);
+            let mut size = (bounds.width, bounds.height);
+            let (_, response) = ui.floating_panel(&mut at).title(&caption).closable().resizable(&mut size)
+                .children_with_response(|child| crate::cpui_host::scope(child, || { children(); }));
+            (bounds.x, bounds.y) = at;
+            (bounds.width, bounds.height) = size;
+            !response.closed()
+        })
+
+public function line-break;
+    rust
+        crate::cpui_host::with_ui(|ui| ui.line_break());
+
+public function drag-source bool; caption string, payload string
+    # Only the payload outlives the response that started the drag.
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            let source = ui.button(&caption).response();
+            let active = ui.drag_source(&source, || payload.clone());
+            if active { ui.drag_preview(|child| { child.badge(&caption); }); }
+            active
+        })
+
+public function drop-target string|none; caption string
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            let zone = ui.button(&caption).outline().response();
+            ui.drop_target::<String>(&zone).drop()
+        })

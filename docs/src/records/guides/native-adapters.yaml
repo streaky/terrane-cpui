@@ -1,0 +1,79 @@
+format: 1
+id: cpui.guide.native-adapters
+kind: topic
+surface: null
+lifecycle:
+  status: current
+  stability: experimental
+  since: "unversioned"
+  deprecated-since: null
+  removed-in: null
+  replacement: null
+documentation:
+  status: complete
+  title: Maintaining the native adapters
+  title-style: text
+  summary: Find the Rust adapters affected by a Terrane compiler change and check when each can be removed.
+  tags: [cpui, maintenance, projection]
+  blocks:
+    - type: markdown
+      markdown: |-
+        Each key below also appears in the Terrane compiler repository's
+        `docs/compiler-plan.md`. Search this package's `src/` and `rust/` for
+        the exact key to find the affected groups of functions. A group with
+        two keys depends on both capabilities.
+
+        Replace an adapter when Terrane can call the underlying Rust API
+        directly and preserve the behavior below. Keep the public Terrane API
+        and its validation rules. Remove a key from the source only when the
+        group no longer needs that workaround.
+  sections:
+    - id: scoped-builders
+      title: Nested layouts and widget builders
+      blocks:
+        - type: markdown
+          markdown: |-
+            **`cpui.scoped-builders`** — Start with a row inside a column.
+            Each child callback must borrow its own `Ui` and return control to
+            the parent when it finishes. Terrane must reject retaining the child
+            or using the parent while the child is active. Check both buttons
+            consumed by `clicked` and display widgets drawn on implicit drop.
+    - id: editor-loans
+      title: Editing the model in place
+      blocks:
+        - type: markdown
+          markdown: |-
+            **`cpui.editor-loans`** — A text input or selection control borrows
+            the drawing area and the model at the same time. After `changed`
+            consumes the builder, the next control must be able to use the area
+            and read the edited value in the same pass. Check that the generated
+            code does not copy the model to achieve this.
+    - id: app-callbacks
+      title: Window and paint callbacks
+      blocks:
+        - type: markdown
+          markdown: |-
+            **`cpui.app-callbacks`** — Replace the `App` implementation in
+            `rust/host.rs` when Terrane can implement `ui` and `paint` with
+            independent borrows for each call. Exercise both `run` and `preview`.
+            Compare the gallery's immediate canvas and deferred custom area after
+            switching palettes. The callback can outlive a draw, but the `Ui`,
+            painter and frame it receives must not escape their respective calls.
+    - id: bitmap-into
+      title: Owned bitmap bytes
+      blocks:
+        - type: markdown
+          markdown: |-
+            **`cpui.bitmap-into`** — `bitmap-from-rgba` in `src/display.trn`
+            adapts owned bytes for Rust's `Into<Arc<[u8]>>` parameter. Remove
+            that conversion when Terrane can select it directly. Check that a
+            buffer of the wrong length still returns `none` and that the Display
+            page of the gallery still renders the supplied image.
+  see-also:
+    - cpui.guide.introduction
+    - cpui.guide.testing
+    - cpui.api.layout
+provenance:
+  specification: []
+  conformance: []
+  compiler: null

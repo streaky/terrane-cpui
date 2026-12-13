@@ -1,0 +1,121 @@
+format: 1
+id: cpui.guide.forms
+kind: topic
+surface: null
+lifecycle:
+  status: current
+  stability: experimental
+  since: "unversioned"
+  deprecated-since: null
+  removed-in: null
+  replacement: null
+documentation:
+  status: complete
+  title: Validate a profile
+  title-style: text
+  summary: Validate edits immediately and keep a hidden field from blocking submission.
+  tags: [cpui, forms, validation]
+  blocks:
+    - type: markdown
+      markdown: |-
+        A profile needs a name. A contact address is required only when the user
+        requests updates. Store both strings and the checkbox in the model, but
+        create a fresh `form` on each drawing pass. Only fields drawn in that pass
+        contribute to the validation result that enables **Save**.
+        See [[cpui.api.form]] for the validation methods.
+  sections:
+    - id: profile
+      title: Make the address conditional
+      blocks:
+        - type: markdown
+          markdown: |-
+            Replace `src/main.trn` in [[cpui.tutorial.first-window]] with this program.
+            The validator borrows a string and returns a message for an empty value.
+            It checks presence only, not address syntax.
+        - type: example
+          id: profile-editor
+          title: Profile application
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            namespace app
+
+            from /streaky/cpui import window, run, column, form, checkbox, text
+
+            function required string|none; value ref string
+                if value == ''
+                    return 'Enter a value'
+                return none
+
+            class profile
+                name string = ''
+                updates bool = false
+                address string = ''
+                saved string = ''
+
+                mutable function draw;
+                    fields = instance form;
+                    fields.field; 'Name', this.name, required
+                    checkbox; 'Send updates', this.updates
+                    if this.updates
+                        fields.field; 'Email', this.address, required
+                    if fields.submit; 'Save'
+                        this.saved = this.name
+                    if this.saved != ''
+                        text; 'Last saved name: ' + this.saved
+
+            function main;
+                model shared ref profile = shared ref (instance profile;)
+                content = function;
+                    model.draw;
+                draw = function;
+                    column; content, padding = 20
+                run; (instance window; 'Profile', 420, 420), draw
+          response: null
+          diagnostic: null
+          markdown: null
+    - id: exercise
+      title: Try the validation paths
+      blocks:
+        - type: markdown
+          markdown: |-
+            Enter a name. **Save** becomes available. Check **Send updates** and leave
+            the address empty. The new field shows a message and disables **Save**.
+            Uncheck it without filling in the address. With no address field to
+            validate, **Save** becomes available again. Hiding the input does not
+            erase its value.
+
+            On activation, **Save** copies the name into the model for this session
+            only. Editing the name later does not change the saved name until you
+            activate **Save** again. The example neither writes a file nor sends mail.
+    - id: rules
+      title: Combine several fields
+      blocks:
+        - type: markdown
+          markdown: |-
+            For a rule involving two values, call `check` after both editors and
+            before `submit`. For example, in a password confirmation form, compare
+            the edited strings and report a mismatch. A later successful check cannot
+            clear a previous error on the same form.
+        - type: example
+          id: confirmation
+          title: Inside a draw method with two password fields
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            if this.password != this.confirmation
+                fields.check; 'Passwords do not match'
+          response: null
+          diagnostic: null
+          markdown: null
+  see-also:
+    - cpui.api.form
+    - cpui.guide.testing
+provenance:
+  specification: []
+  conformance: []
+  compiler: null

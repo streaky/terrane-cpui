@@ -1,0 +1,220 @@
+namespace app
+
+from /streaky/cpui import
+    card, row, heading, text, badge, button, checkbox,
+    virtual-list, table, data-column, column-align, data-table-state, tree, data-tree-node,
+    pagination, reorderable, steps, data-step, breadcrumb
+
+class data-list-demo
+    picked uint32|none = none
+
+private function report-index uint32; position uint32, by-column uint32|none, descending bool
+    # File names grow with the index; file sizes go in the opposite direction.
+    if by-column != none
+        if (by-column == 2 and not descending) or (by-column == 0 and descending)
+            return 23 - position
+    return position
+
+private function report-name string; entry uint32
+    if entry < 10
+        return 'report-0' + entry + '.pdf'
+    return 'report-' + entry + '.pdf'
+
+private function tree-demo-nodes list of data-tree-node;
+    overview = instance data-tree-node; 2, 'Overview.md'
+    logbook = instance data-tree-node; 4, 'Field log.md'
+    map-file = instance data-tree-node; 5, 'Map.png'
+    captures = instance data-tree-node; 3, 'Field recordings', (list; logbook, map-file)
+    project = instance data-tree-node; 1, 'Expedition', (list; overview, captures), initially-open = true
+    archive = instance data-tree-node; 6, 'Archive.zip'
+    return list; project, archive
+
+private function draw-queue-entry; identity uint32
+    names = list; 'Collect recordings', 'Review metadata', 'Publish archive', 'Notify team'
+    text; '⋮⋮  ' + names[identity]
+
+class data-gallery
+    files data-table-state = instance data-table-state;
+    columns list of data-column = list;
+    multiple bool = true
+    opened-report string = ''
+    nodes list of data-tree-node = list;
+    chosen-node uint32|none = none
+    page uint32 = 0
+    compact bool = false
+    lock-page bool = false
+    queue list of uint32 = list;
+    horizontal-queue bool = false
+    step-items list of data-step = list;
+    active-step uint32 = 0
+    vertical-steps bool = false
+    locations list of string = list;
+    location uint32 = 2
+
+    function construct;
+        this.columns = list;
+            (instance data-column; 'File', width = 216, sortable = true, resizable = true),
+            (instance data-column; 'State', alignment = (instance column-align::center;)),
+            (instance data-column; 'Size', sortable = true, alignment = (instance column-align::end;))
+        this.nodes = tree-demo-nodes;
+        this.queue = list; 0, 1, 2, 3
+        this.step-items = list;
+            (instance data-step; 'Collect', 'Choose source material'),
+            (instance data-step; 'Review', 'Confirm the archive'),
+            (instance data-step; 'Publish', 'Share the finished archive')
+        this.locations = list; 'Workspace', 'Recordings', 'Field notes'
+
+    mutable function show-table;
+        heading; 'Table · Reports'
+        text; 'Choose rows with the pointer or arrow keys. Double-click or press Enter to open a report.'
+        text; 'Click File or Size to sort; drag the right edge of the File header to resize it.'
+        if checkbox; 'Allow multiple selection (Ctrl-click or Shift-click)', this.multiple
+            this.files.selected = none
+            this.files.selected-rows = list;
+        sort-column = this.files.sort-column
+        descending = this.files.descending
+        draw-cell = function; position uint32, col uint32
+            entry = report-index; position, sort-column, descending
+            if col == 0
+                text; (report-name; entry)
+            else if col == 1
+                if entry % 3 == 0
+                    badge; 'Draft'
+                else
+                    badge; 'Ready'
+            else
+                text; (24 - entry) * 8 + ' KB'
+        opened = table; this.columns, 24, this.files, draw-cell, height = 190, multiple = this.multiple
+        if opened != none
+            entry = report-index; opened, sort-column, descending
+            this.opened-report = report-name; entry
+        new-sort = this.files.sort-column
+        changed = descending != this.files.descending
+        if sort-column != none
+            if new-sort != none
+                changed = changed or sort-column != new-sort
+            else
+                changed = true
+        else
+            changed = changed or new-sort != none
+        if changed
+            # Selection belongs to the previous display order, not the newly sorted rows.
+            this.files.selected = none
+            this.files.selected-rows = list;
+        if this.multiple
+            text; this.files.selected-rows.length + ' selected'
+        else
+            picked = this.files.selected
+            if picked != none
+                entry = report-index; picked, sort-column, descending
+                text; 'Selected: ' + (report-name; entry)
+            else
+                text; 'No report selected'
+        if this.opened-report != ''
+            text; 'Opened: ' + this.opened-report
+
+    mutable function show-tree;
+        heading; 'Tree · Expedition files'
+        text; 'Expand folders with the chevrons or navigate and select with the arrow keys.'
+        tree; this.nodes, this.chosen-node
+        picked = this.chosen-node
+        if picked != none
+            titles = list; '', 'Expedition', 'Overview.md', 'Field recordings', 'Field log.md', 'Map.png', 'Archive.zip'
+            text; 'Selected: ' + titles[picked]
+        else
+            text; 'No file selected'
+
+    mutable function show-pagination;
+        heading; 'Pagination · Archive pages'
+        checkbox; 'Compact controls', this.compact
+        checkbox; 'Lock current page', this.lock-page
+        pagination; this.page, 42, siblings = 2, simple = this.compact, enabled = not this.lock-page
+        first = this.page * 3 + 1
+        text; 'Page ' + (this.page + 1) + ' of 42 · Entries ' + first + '–' + (first + 2)
+
+    mutable function show-queue;
+        heading; 'Reorderable · Release checklist'
+        text; 'Drag a task, or focus it and hold Alt while pressing an arrow key.'
+        checkbox; 'Horizontal order', this.horizontal-queue
+        draw-item = function; identity uint32
+            draw-queue-entry; identity
+        reorderable; this.queue, draw-item, gap = 12, horizontal = this.horizontal-queue
+        names = list; 'Collect recordings', 'Review metadata', 'Publish archive', 'Notify team'
+        text; 'First in queue: ' + names[this.queue[0]]
+        if button; 'Reset queue'
+            this.queue = list; 0, 1, 2, 3
+
+    mutable function show-steps;
+        heading; 'Steps · Publish an archive'
+        checkbox; 'Vertical steps', this.vertical-steps
+        steps; this.step-items, this.active-step, vertical = this.vertical-steps
+        if this.active-step == 3
+            text; 'Archive published.'
+            if button; 'Start a new archive'
+                this.active-step = 0
+        else
+            action = 'Continue'
+            if this.active-step == 2
+                action = 'Publish archive'
+            if button; action, primary = true
+                this.active-step = this.active-step + 1
+            if button; 'Previous step', enabled = this.active-step > 0
+                this.active-step = this.active-step - 1
+
+    mutable function show-breadcrumb;
+        heading; 'Breadcrumb · Browse recordings'
+        text; 'A parent link goes back to that folder; the current folder is not a link.'
+        parent = breadcrumb; this.locations, this.location
+        if parent != none
+            this.location = parent
+        text; 'Browsing: ' + this.locations[this.location]
+        if this.location < 2
+            destination = this.location + 1
+            if button; ('Open ' + this.locations[destination])
+                this.location = destination
+        else
+            text; 'Field notes is the innermost folder.'
+
+function make-data-page function to none;
+    state = shared ref (instance data-gallery;)
+    selection = shared ref (instance data-list-demo;)
+    list-panel = function;
+        heading; 'Virtual list · 1,000 recordings'
+        text; 'Scroll to pick a recording. The list builds rows in and near the viewport.'
+        draw-row = function; index uint32
+            line = function;
+                current = selection.picked
+                active = false
+                if current != none
+                    active = current == index
+                if button; ('Recording ' + (index + 1)), primary = active
+                    selection.picked = index
+                text; (4 + index) + ' KB'
+            row; line
+        virtual-list; 1000, draw-row, height = 154, row-height = 36
+        picked = selection.picked
+        if picked != none
+            text; 'Selected recording: ' + (picked + 1)
+        else
+            text; 'No recording selected'
+    table-panel = function;
+        state.show-table;
+    tree-panel = function;
+        state.show-tree;
+    pagination-panel = function;
+        state.show-pagination;
+    queue-panel = function;
+        state.show-queue;
+    steps-panel = function;
+        state.show-steps;
+    breadcrumb-panel = function;
+        state.show-breadcrumb;
+    draw = function;
+        card; list-panel
+        card; table-panel
+        card; tree-panel
+        card; pagination-panel
+        card; queue-panel
+        card; steps-panel
+        card; breadcrumb-panel
+    return draw

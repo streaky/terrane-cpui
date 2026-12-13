@@ -1,0 +1,78 @@
+namespace streaky/cpui
+
+from /core/testing import assert-equal-bool, assert-equal-int, assert-equal-string
+from /core/errors import throwable
+
+private function empty-panel;
+    spacer;
+
+private function editor;
+    name = 'Terrane'
+    flag = true
+    amount float64 = 0.5
+    heading; 'Preferences'
+    text-input; name, 'Name'
+    checkbox; 'Enabled', flag
+    slider; amount
+    progress; amount
+
+private function nested-panel;
+    column; editor, padding = 12
+    separator;
+    button; 'Save', primary = true
+
+private function settings-panel;
+    keyed; 'settings', nested-panel
+
+function test-preview-renders-nested-controls throws throwable;
+    background = preview; 320, 280, empty-panel
+    rendered = preview; 320, 280, settings-panel
+    assert-equal-int; rendered.length, 358400
+    assert-equal-bool; rendered != background, true
+    assert-equal-int; rendered[3], 255
+
+private function expect-invalid-size throws throwable; width uint32, height uint32, expected string
+    try
+        preview; width, height, empty-panel
+    catch ui-error as failure
+        assert-equal-string; failure.message, expected
+        diagnostic = failure.render;
+        assert-equal-bool; (diagnostic.contains; '/streaky/cpui::ui-error: ' + expected), true
+        return
+    assert-equal-bool; false, true
+
+function test-preview-rejects-invalid-sizes throws throwable;
+    expect-invalid-size; 0, 80, 'Window dimensions must be positive'
+    expect-invalid-size; 80, 0, 'Window dimensions must be positive'
+    oversized = 'Preview exceeds 8192 pixels per side or 16 megapixels'
+    expect-invalid-size; 8193, 1, oversized
+    expect-invalid-size; 4096, 4097, oversized
+
+private function require-name string|none; value ref string
+    if value == ''
+        return 'Enter a name'
+    return none
+
+private class registration
+    name string = ''
+    valid bool = false
+    submitted bool = false
+
+    mutable function draw;
+        fields = instance form;
+        fields.field; 'Name', this.name, require-name
+        fields.check; none
+        this.valid = fields.valid;
+        this.submitted = fields.submit; 'Register'
+
+function test-form-revalidates-the-current-model throws throwable;
+    model shared ref registration = shared ref (instance registration;)
+    draw = function;
+        model.draw;
+    preview; 320, 240, draw
+    assert-equal-bool; model.valid, false
+    model.name = 'Sam'
+    preview; 320, 240, draw
+    assert-equal-bool; model.valid, true
+    assert-equal-bool; model.submitted, false
+    assert-equal-string; model.name, 'Sam'

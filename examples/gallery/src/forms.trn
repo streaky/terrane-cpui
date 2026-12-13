@@ -1,0 +1,65 @@
+namespace app
+
+from /streaky/cpui import
+    heading, text, badge, checkbox, toggle, text-input, text-area, form,
+    form-layout, labelled-field, separator, card
+
+private function require-title string|none; value ref string
+    if value == ''
+        return 'Give the draft a title.'
+    return none
+
+class draft
+    subject string = 'Field notes'
+    author string = ''
+    description string = ''
+    credit bool = true
+    reviewed bool = false
+    masked string = ''
+    saved string = ''
+
+    mutable function save;
+        fields = instance form;
+        fields.field; 'Title', this.subject, require-title
+        checkbox; 'Include author credit', this.credit
+        if this.credit and this.author == ''
+            fields.check; 'Enter an author above or turn off credit.'
+        toggle; 'Reviewed', this.reviewed
+        if not this.reviewed
+            fields.check; 'Review the draft before saving.'
+        if fields.submit; 'Save draft'
+            this.saved = this.subject
+            if this.credit
+                this.saved = this.saved + ' by ' + this.author
+        if this.saved != ''
+            badge; 'Last saved: ' + this.saved
+
+    mutable function edit-author;
+        text-input; this.author, 'Your name'
+
+    mutable function edit-notes;
+        text-area; this.description, 'Write several lines here'
+
+    mutable function edit-secret;
+        text-input; this.masked, 'Try a made-up value', password = true
+
+function make-forms-page function to none;
+    model shared ref draft = shared ref (instance draft;)
+    author = function;
+        model.edit-author;
+    notes = function;
+        model.edit-notes;
+    secret = function;
+        model.edit-secret;
+    inputs = function;
+        labelled-field; 'Author', author
+        labelled-field; 'Notes', notes
+        labelled-field; 'Masked input', secret, 'Display only. Nothing is sent or stored on disk.'
+    edit = function;
+        form-layout; inputs
+    return function;
+        heading; 'Fields and validation'
+        text; 'Edit a draft, then mark it reviewed to enable saving.'
+        card; edit
+        separator;
+        model.save;
