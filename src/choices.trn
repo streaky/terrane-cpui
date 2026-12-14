@@ -98,6 +98,67 @@ public function tabs bool; current mutable ref uint32, labels ref list of string
             (if line { tabs.line() } else { tabs }).changed()
         })
 
+public function closable-tabs uint32|none; current mutable ref uint32, labels ref list of string, fixed uint32 = 0, line bool = false, enabled bool = true
+    # [cpui.editor-loans] CPUI makes an entire strip closable. Borrow the
+    # caller's selection for both strips in one visit. Let the documents
+    # wrap below the fixed pages before scrolling either strip horizontally.
+    return rust
+        crate::cpui_host::with_ui(|ui| {
+            let options: Vec<_> = (0u32..).zip(labels.as_slice()).collect();
+            let (pinned, pages) = options.split_at((fixed as usize).min(options.len()));
+            if options.is_empty() {
+                return None;
+            }
+            let before = *current;
+            let mut closed = None;
+            let width = ui.available_width();
+            ui.flow().w_fill().gap(if line { 0 } else { 4 }).children(|ui| {
+                let fixed_tabs = (!pinned.is_empty()).then(|| {
+                    ui.column().max_w(width).items_stretch().children(|ui| {
+                        let tabs = ui.tabs(current, pinned).disabled(!enabled);
+                        (if line { tabs.line() } else { tabs }).response()
+                    })
+                });
+                let on_fixed = *current < fixed;
+                let documents = (!pages.is_empty()).then(|| {
+                    ui.column().w_fill().max_w(width).items_stretch().children(|ui| {
+                        // CPUI 0.3 treats a missing selection as a removed page. A
+                        // separate key prevents it taking selection back from a fixed
+                        // page, at the cost of restarting scroll and mark animation.
+                        // Use one stable key once CPUI allows an unselected strip.
+                        ui.key(on_fixed, |ui| {
+                            let tabs = ui.tabs(current, pages).closable(&mut closed).disabled(!enabled);
+                            (if line { tabs.line() } else { tabs }).response()
+                        })
+                    })
+                });
+                // Wait one pass for the new strip key and CPUI's press handling.
+                // CPUI can pick a neighbour for a missing document without
+                // user input. Check focus and child releases only in that case:
+                // an assistive click need not send a pointer release.
+                let follow = if closed.is_some() {
+                    !ui.input().middle_released
+                } else {
+                    let missing = before as usize >= options.len();
+                    let passive_repair = missing && documents.is_some_and(|tabs| {
+                        tabs.changed() && !tabs.focused() && !tabs.released()
+                    });
+                    *current != before && !passive_repair
+                };
+                let pending = ui.local_mut("follow-tabs", || false, |next| {
+                    std::mem::replace(next, follow)
+                });
+                let active = if on_fixed { fixed_tabs } else { documents };
+                if pending && enabled && let Some(tabs) = active {
+                    ui.focus(&tabs);
+                }
+            });
+            if closed.is_some() {
+                *current = before;
+            }
+            closed
+        })
+
 public function sidebar-item bool; caption string, current mutable ref uint32, choice uint32, badge-count uint32|none = none, enabled bool = true
     return rust
         crate::cpui_host::with_ui(|ui| {

@@ -14,10 +14,13 @@ version = "=0.1.5"
 effects = []
 
 # Make the transitive wasm-bindgen-futures edge visible to Terrane's
-# runtime resolver before it adds the test executor.
+# runtime resolver before it adds the test executor (S9002).
+# CPUI does not use sync. Remove that feature when Terrane can merge
+# differing feature lists for the same alias (S2001 with streaky/dbus).
 [rust-dependencies.tokio]
 version = "1.53"
 default-features = false
+features = ["sync"]
 effects = ["threads"]
 
 [rust-modules]

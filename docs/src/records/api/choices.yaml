@@ -20,8 +20,8 @@ documentation:
       markdown: |-
         Import these functions from `/streaky/cpui` and call them during a draw.
         Keep the selection in the application model between draws. Pass a writable
-        variable or field for `current` or `pressed`; the result is `true` when
-        the control changes that value in the current draw.
+        variable or field for `current` or `pressed`. Boolean results report a
+        selection change; `closable-tabs` reports a close request instead.
         A `caption` can be a string literal or any string expression.
 
         Controls that take `labels` borrow a stored list: pass a named variable
@@ -157,6 +157,7 @@ documentation:
           timeout-ms: null
           source: |-
             public function tabs bool; current mutable ref uint32, labels ref list of string, line bool = false, enabled bool = true
+            public function closable-tabs uint32|none; current mutable ref uint32, labels ref list of string, fixed uint32 = 0, line bool = false, enabled bool = true
             public function sidebar-item bool; caption string, current mutable ref uint32, choice uint32, badge-count uint32|none = none, enabled bool = true
             public function sidebar-label; caption string
           response: null
@@ -165,14 +166,37 @@ documentation:
         - type: markdown
           markdown: |-
             Tabs are raised by default. Set `line` for an underline on the active
-            tab. For a sidebar, use `sidebar-label` as a section heading and bind
+            tab. In `closable-tabs`, the first `fixed` pages stay open. Use zero
+            for all closable pages. A count at least as large as the list makes
+            every page fixed. When the groups no longer fit side by side, the
+            documents move below the fixed pages. Each group scrolls horizontally
+            if needed. Switching between groups can reset the documents' scroll
+            position and restart the selection animation.
+
+            A close button or middle click can request any document, even while
+            a fixed page is selected. Delete requests the selected document when
+            its strip has focus. The result is the requested zero-based index
+            across both groups. The control does not remove the page or change
+            `current` on a close request. Otherwise it returns `none` and choosing
+            a page updates `current`.
+
+            To accept a request, remove the page and its label together. If it
+            preceded the selected page, decrement `current`. If it was selected,
+            choose a replacement before reading the list again. The old index
+            now names the next page or is past the end. For example, with a fixed
+            Home page at index zero, return there even when the last document
+            closes. With no pages left, show an empty view instead of indexing
+            the list. Updating the pages or selection in the background leaves
+            keyboard focus in the control the user is editing.
+
+            For a sidebar, use `sidebar-label` as a section heading and bind
             each `sidebar-item` to the same page field. Supply `badge-count` to
             show a count beside a row. Draw the page contents after the navigation
             control so the application can use the updated selection immediately.
 
-            The gallery's Choices page demonstrates each control and reports the
-            current selection alongside it. Switching gallery pages leaves those
-            choices in the model.
+            In the gallery's Choices page, try closing documents and reopening
+            them above the plain `tabs` and sidebar example. Switching gallery
+            pages preserves the choices.
   see-also:
     - cpui.api.controls
     - cpui.api.form

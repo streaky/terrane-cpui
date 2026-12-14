@@ -1,0 +1,173 @@
+namespace streaky/cpui
+
+from /core/collections import list
+from /core/errors import throwable
+from /core/testing import assert-equal-bool, assert-equal-int, assert-equal-string
+
+private class tab-strip
+    labels list of string = list; 'Getting started', 'Recent projects', 'Preferences', 'Architecture', 'Meeting notes', 'Release plan'
+    current uint32 = 0
+    fixed uint32 = 0
+    line bool = false
+    closed int = -1
+    selected-at-close int = -1
+    query string = ''
+
+    mutable function draw-with-editor;
+        text-input; this.query
+        this.draw;
+
+    mutable function draw;
+        request = closable-tabs; this.current, this.labels, fixed = this.fixed, line = this.line
+        if request != none
+            this.closed = request
+            this.selected-at-close = this.current
+            this.labels.remove; request
+            this.current = 0
+
+private function blank-tabs;
+    spacer;
+
+function test-closable-tabs-empty-and-fixed-limits throws throwable;
+    strip shared ref tab-strip = shared ref (instance tab-strip;)
+    draw = function;
+        strip.draw;
+    documents = preview; 1100, 80, draw
+    strip.fixed = 6
+    pinned = preview; 1100, 80, draw
+    assert-equal-bool; pinned != documents, true
+    strip.fixed = 99
+    assert-equal-bool; (preview; 1100, 80, draw) == pinned, true
+    strip.labels = list;
+    empty = preview; 1100, 80, draw
+    assert-equal-bool; empty == (preview; 1100, 80, blank-tabs), true
+    assert-equal-bool; pinned != empty and documents != empty, true
+    assert-equal-int; strip.closed, -1
+
+# Locate a red marker below the groups instead of assuming a font or tab height.
+private function mark-bottom;
+    fill-rect; 0.0, 0.0, 4.0, 4.0, 16711680
+
+private function tab-height int throws throwable; width uint32, fixed uint32, line bool
+    strip shared ref tab-strip = shared ref (instance tab-strip;)
+    strip.fixed = fixed
+    strip.line = line
+    draw = function;
+        strip.draw;
+        canvas; 4, 4, mark-bottom
+    pixels = preview; width, 140, draw
+    stride int = width * 4
+    offset = 0
+    height = 0
+    while offset < pixels.length
+        if pixels[offset] == 255 and pixels[offset + 1] == 0 and pixels[offset + 2] == 0
+            return height
+        height++
+        offset = offset + stride
+    return -1
+
+function test-closable-tabs-wrap-separately-before-scrolling throws throwable;
+    for line in (list; false, true)
+        single = tab-height; 1100, 0, line
+        wide = tab-height; 1100, 3, line
+        narrow = tab-height; 300, 3, line
+        assert-equal-bool; single > 0, true
+        assert-equal-int; wide, single
+        if line
+            assert-equal-int; narrow, single * 2
+        else
+            assert-equal-bool; narrow > single * 2, true
+
+# Use the package's real frame adapter to keep focus across input events.
+private function drive-tab-input; draw function to none, pointer bool
+    rust
+        use cpui::Key;
+        let mut context = cpui::Context::new(cpui::Theme::light());
+        let mut target = cpui::Offscreen::new(1100.0, 140.0, 1.0).unwrap();
+        let mut app = crate::cpui_host::Application::new(move || draw());
+        context.frame(&mut target, &mut app);
+        if pointer {
+            let tree = context.accessibility();
+            let (_, tab) = tree.nodes.iter().find(|(_, n)| n.label() == Some("Preferences")).unwrap();
+            let rect = tab.bounds().unwrap();
+            let center = ((rect.x0 + rect.x1) / 2.0, (rect.y0 + rect.y1) / 2.0);
+            context.input.pointer = Some((center.0 as f32, center.1 as f32));
+            // A fast click can deliver both edges in one frame.
+            context.input.pressed = true;
+            context.input.released = true;
+            context.frame(&mut target, &mut app);
+            context.input.push_key(Key::Right);
+            context.frame(&mut target, &mut app);
+            return;
+        }
+        // Tab into the document group, select twice, then move and close in
+        // one frame. The last Right belongs to the replacement fixed page.
+        let actions: &[&[Key]] = &[
+            &[Key::Tab], &[Key::Tab], &[Key::Right], &[Key::Right],
+            &[Key::End, Key::Delete], &[Key::Right],
+        ];
+        for &keys in actions {
+            for &key in keys {
+                context.input.push_key(key);
+            }
+            context.frame(&mut target, &mut app);
+        }
+
+function test-closable-tabs-follow-focus-and-restore-selection-on-close throws throwable;
+    strip shared ref tab-strip = shared ref (instance tab-strip;)
+    strip.fixed = 2
+    draw = function;
+        strip.draw;
+    drive-tab-input; draw, pointer = false
+    assert-equal-int; strip.closed, 5
+    assert-equal-int; strip.selected-at-close, 3
+    assert-equal-int; strip.current, 1
+
+function test-document-click-accepts-the-next-arrow-key throws throwable;
+    strip shared ref tab-strip = shared ref (instance tab-strip;)
+    strip.fixed = 2
+    draw = function;
+        strip.draw;
+    drive-tab-input; draw, pointer = true
+    assert-equal-int; strip.current, 3
+    assert-equal-int; strip.closed, -1
+    strip.current = 5
+    drive-tab-input; draw, pointer = true
+    assert-equal-int; strip.current, 3
+
+private function type-across-update; draw function to none, update function to none
+    rust
+        let mut context = cpui::Context::new(cpui::Theme::light());
+        let mut target = cpui::Offscreen::new(480.0, 140.0, 1.0).unwrap();
+        let mut app = crate::cpui_host::Application::new(move || draw());
+        context.frame(&mut target, &mut app);
+        context.input.push_key(cpui::Key::Tab);
+        context.frame(&mut target, &mut app);
+        context.input.text.push('a');
+        context.frame(&mut target, &mut app);
+        update();
+        for _ in 0..4 {
+            context.frame(&mut target, &mut app);
+        }
+        context.input.text.push('b');
+        context.frame(&mut target, &mut app);
+
+function test-background-tab-changes-keep-editor-focus throws throwable;
+    for removed in (list; true, false)
+        strip shared ref tab-strip = shared ref (instance tab-strip;)
+        strip.labels = list; 'Home', 'Notes', 'Sketch'
+        strip.fixed = 1
+        strip.current = 2
+        draw = function;
+            strip.draw-with-editor;
+        update = function;
+            if removed
+                strip.labels.remove; 2
+            else
+                strip.current = 0
+        type-across-update; draw, update
+        if removed
+            assert-equal-int; strip.current, 1
+        else
+            assert-equal-int; strip.current, 0
+        assert-equal-string; strip.query, 'ab'

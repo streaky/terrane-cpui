@@ -87,13 +87,13 @@ pub fn custom_area(width: u32, height: u32, draw: Paint, revision: Option<u64>) 
     });
 }
 
-struct Application<F> {
+pub(crate) struct Application<F> {
     draw: F,
     areas: RefCell<Vec<Paint>>,
 }
 
 impl<F> Application<F> {
-    fn new(draw: F) -> Self {
+    pub(crate) fn new(draw: F) -> Self {
         Self {
             draw,
             areas: RefCell::default(),

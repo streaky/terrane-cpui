@@ -58,7 +58,11 @@ documentation:
             `table` takes a list of `data-column`, a row count, a mutable
             `data-table-state`, and a callback receiving the row and column
             indices for cells in visible and nearby rows. Draw any widget in a cell.
-            `height` and `row-height` set the viewport and fixed row height.
+            `row-height` sets the height of each row. The table's `height`
+            includes the header and defaults to 160 logical pixels. Set
+            `height = 0` to fill the space left by other controls. In this mode,
+            `min-height` keeps the table usable in a short window. Place it in
+            a `scroll` container if the whole page may no longer fit.
 
             A column supplies a `title`, optional fixed `width` (zero fills
             available space), and a `column-align` value for `alignment`.

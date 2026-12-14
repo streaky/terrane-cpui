@@ -51,6 +51,26 @@ function test-table-preserves-sort-and-drops-removed-rows throws throwable;
         assert-equal-int; order, 1
     assert-equal-bool; after.descending, true
 
+private function footer-swatch;
+    fill-rect; 0.0, 0.0, 20.0, 20.0, 16711680
+
+private function table-with-footer bytes throws throwable; viewport uint32, height uint32
+    content = function;
+        columns = list; (instance data-column; 'Name')
+        state = instance data-table-state;
+        table; columns, 20, state, cell, height = height, min-height = 104
+        canvas; 20, 20, footer-swatch
+    draw = function;
+        scroll; content, gap = 8, padding = 6
+    return preview; 240, viewport, draw
+
+function test-table-fills-above-footer-and-keeps-minimum-height throws throwable;
+    # Footer, gap and padding take 40 pixels. Compare with fixed-size layouts
+    # in the same renderer, including a viewport too small to fit the footer.
+    assert-equal-bool; (table-with-footer; 280, 0) == (table-with-footer; 280, 240), true
+    assert-equal-bool; (table-with-footer; 184, 0) == (table-with-footer; 184, 144), true
+    assert-equal-bool; (table-with-footer; 120, 0) == (table-with-footer; 120, 104), true
+
 private class page-picker
     page uint32 = 7
     pages uint32 = 0
