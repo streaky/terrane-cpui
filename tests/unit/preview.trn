@@ -31,6 +31,27 @@ function test-preview-renders-nested-controls throws throwable;
     assert-equal-bool; rendered != background, true
     assert-equal-int; rendered[3], 255
 
+private class preview-notifications
+    wake (function to none)|none = none
+    passes int = 0
+
+    mutable function draw;
+        this.passes = this.passes + 1
+        this.wake = window-waker;
+        text; 'Ready'
+
+function test-preview-waker-does-not-redraw-after-return throws throwable;
+    state shared ref preview-notifications = shared ref (instance preview-notifications;)
+    draw = function;
+        state.draw;
+    preview; 160, 80, draw
+    before = state.passes
+    wake = state.wake
+    assert-equal-bool; wake != none, true
+    if wake != none
+        wake;
+        assert-equal-int; state.passes, before
+
 private function expect-invalid-size throws throwable; width uint32, height uint32, expected string
     try
         preview; width, height, empty-panel

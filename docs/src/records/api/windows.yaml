@@ -18,9 +18,9 @@ documentation:
   blocks:
     - type: markdown
       markdown: |-
-        Import `window`, `run`, `close-window`, `preview` and `ui-error` from
-        `/streaky/cpui`. The same synchronous drawing function works for desktop
-        and offscreen rendering.
+        Import `window`, `run`, `close-window`, `window-waker`, `preview` and
+        `ui-error` from `/streaky/cpui`. The same synchronous drawing function
+        works for desktop and offscreen rendering.
   sections:
     - id: desktop
       title: Window lifetime
@@ -66,6 +66,30 @@ documentation:
             its child function executes, then restores the parent. Saving a function
             for later does not save that drawing context. Calling a control outside
             it is a programming error that panics, not a catchable `ui-error`.
+    - id: wake
+      title: Wake the window from a worker
+      blocks:
+        - type: example
+          id: window-waker-api
+          title: Window waker signature
+          language: terrane
+          mode: illustrative
+          target: null
+          timeout-ms: null
+          source: |-
+            public function window-waker (function to none);
+          response: null
+          diagnostic: null
+          markdown: null
+        - type: markdown
+          markdown: |-
+            Call `window-waker` during drawing. Calling it without an active
+            draw callback panics rather than throwing a catchable `ui-error`.
+            Keep the returned function and call it from any thread after
+            publishing a change to shared state. It requests a redraw on the UI
+            thread; it does not run your drawing code on the worker or grant
+            access to controls. Calling it after the window closes is harmless.
+            A waker obtained in `preview` does nothing.
     - id: preview
       title: Offscreen pixels
       blocks:

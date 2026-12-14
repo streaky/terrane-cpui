@@ -106,25 +106,42 @@ public function closable-tabs uint32|none; current mutable ref uint32, labels re
         crate::cpui_host::with_ui(|ui| {
             let options: Vec<_> = (0u32..).zip(labels.as_slice()).collect();
             let (pinned, pages) = options.split_at((fixed as usize).min(options.len()));
+            if options.is_empty() {
+                return None;
+            }
             let before = *current;
             let mut closed = None;
             let width = ui.available_width();
-            ui.flow().w_fill().gap(0).children(|ui| {
-                if !pinned.is_empty() {
+            ui.flow().w_fill().gap(if line { 0 } else { 4 }).children(|ui| {
+                let fixed_tabs = (!pinned.is_empty()).then(|| {
                     ui.column().max_w(width).items_stretch().children(|ui| {
                         let tabs = ui.tabs(current, pinned).disabled(!enabled);
-                        drop(if line { tabs.line() } else { tabs });
-                    });
-                }
-                if !pages.is_empty() {
+                        (if line { tabs.line() } else { tabs }).response()
+                    })
+                });
+                let on_fixed = *current < fixed;
+                let documents = (!pages.is_empty()).then(|| {
                     ui.column().w_fill().max_w(width).items_stretch().children(|ui| {
-                        // A missing active value normally selects a neighbour after a
-                        // close. Do not let that steal selection from a pinned page.
-                        ui.key(*current < fixed, |ui| {
+                        // CPUI 0.3 treats a missing selection as a removed page. A
+                        // separate key prevents it taking selection back from a fixed
+                        // page, at the cost of restarting scroll and mark animation.
+                        // Use one stable key once CPUI allows an unselected strip.
+                        ui.key(on_fixed, |ui| {
                             let tabs = ui.tabs(current, pages).closable(&mut closed).disabled(!enabled);
-                            drop(if line { tabs.line() } else { tabs });
-                        });
-                    });
+                            (if line { tabs.line() } else { tabs }).response()
+                        })
+                    })
+                });
+                // Wait for the next pass: CPUI clears focus on pointer press,
+                // and a selection or close can replace the strip's key. A
+                // middle click need not take focus from another control.
+                let follow = *current != before || (closed.is_some() && !ui.input().middle_released);
+                let pending = ui.local_mut("follow-tabs", || false, |next| {
+                    std::mem::replace(next, follow)
+                });
+                let active = if on_fixed { fixed_tabs } else { documents };
+                if pending && enabled && let Some(tabs) = active {
+                    ui.focus(&tabs);
                 }
             });
             if closed.is_some() {

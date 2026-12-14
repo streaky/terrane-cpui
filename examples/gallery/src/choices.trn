@@ -3,7 +3,8 @@ namespace app
 from /core/collections import list
 from /streaky/cpui import
     card, heading, text, radio, radio-group, select-box, combobox, multi-combobox,
-    toggle-button, toggle-group, multi-toggle-group, segmented, tabs, sidebar-item, sidebar-label
+    toggle-button, toggle-group, multi-toggle-group, segmented, tabs, closable-tabs, button,
+    sidebar-item, sidebar-label
 
 private class choices-gallery
     plan uint32 = 0
@@ -24,9 +25,29 @@ private class choices-gallery
     appearance uint32 = 0
     appearance-labels list of string = list; 'System', 'Light', 'Dark'
 
+    document uint32 = 0
+    all-documents list of string = list; 'Home', 'Notes', 'Sketch', 'Budget'
+    documents list of string = list;
     active-tab uint32 = 0
     tab-labels list of string = list; 'Overview', 'Activity', 'Settings'
     folder uint32 = 0
+
+    function construct;
+        this.documents = this.all-documents
+
+    mutable function workspace;
+        heading; 'Open documents'
+        closed = closable-tabs; this.document, this.documents, fixed = 1
+        if closed != none
+            this.documents.remove; closed
+            if this.document == closed
+                this.document = 0
+            else if this.document > closed
+                this.document = this.document - 1
+        text; 'Current page: ' + this.documents[this.document]
+        if button; 'Reopen all', enabled = this.documents.length < this.all-documents.length
+            this.documents = this.all-documents
+            this.document = 0
 
     mutable function radios;
         heading; 'Radio choices'
@@ -96,6 +117,8 @@ private class choices-gallery
 
 function make-choices-page function to none;
     state shared ref choices-gallery = shared ref (instance choices-gallery;)
+    workspace-card = function;
+        state.workspace;
     radios-card = function;
         state.radios;
     dropdowns-card = function;
@@ -105,6 +128,7 @@ function make-choices-page function to none;
     navigation-card = function;
         state.navigation;
     return function;
+        card; workspace-card
         card; radios-card
         card; dropdowns-card
         card; toggles-card
