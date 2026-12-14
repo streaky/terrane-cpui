@@ -132,10 +132,19 @@ public function closable-tabs uint32|none; current mutable ref uint32, labels re
                         })
                     })
                 });
-                // Wait for the next pass: CPUI clears focus on pointer press,
-                // and a selection or close can replace the strip's key. A
-                // middle click need not take focus from another control.
-                let follow = *current != before || (closed.is_some() && !ui.input().middle_released);
+                // Wait one pass for the new strip key and CPUI's press handling.
+                // CPUI can pick a neighbour for a missing document without
+                // user input. Check focus and child releases only in that case:
+                // an assistive click need not send a pointer release.
+                let follow = if closed.is_some() {
+                    !ui.input().middle_released
+                } else {
+                    let missing = before as usize >= options.len();
+                    let passive_repair = missing && documents.is_some_and(|tabs| {
+                        tabs.changed() && !tabs.focused() && !tabs.released()
+                    });
+                    *current != before && !passive_repair
+                };
                 let pending = ui.local_mut("follow-tabs", || false, |next| {
                     std::mem::replace(next, follow)
                 });

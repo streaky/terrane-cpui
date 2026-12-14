@@ -2,7 +2,7 @@ namespace streaky/cpui
 
 from /core/collections import list
 from /core/errors import throwable
-from /core/testing import assert-equal-bool, assert-equal-int
+from /core/testing import assert-equal-bool, assert-equal-int, assert-equal-string
 
 private class tab-strip
     labels list of string = list; 'Getting started', 'Recent projects', 'Preferences', 'Architecture', 'Meeting notes', 'Release plan'
@@ -11,6 +11,11 @@ private class tab-strip
     line bool = false
     closed int = -1
     selected-at-close int = -1
+    query string = ''
+
+    mutable function draw-with-editor;
+        text-input; this.query
+        this.draw;
 
     mutable function draw;
         request = closable-tabs; this.current, this.labels, fixed = this.fixed, line = this.line
@@ -129,3 +134,40 @@ function test-document-click-accepts-the-next-arrow-key throws throwable;
     strip.current = 5
     drive-tab-input; draw, pointer = true
     assert-equal-int; strip.current, 3
+
+private function type-across-update; draw function to none, update function to none
+    rust
+        let mut context = cpui::Context::new(cpui::Theme::light());
+        let mut target = cpui::Offscreen::new(480.0, 140.0, 1.0).unwrap();
+        let mut app = crate::cpui_host::Application::new(move || draw());
+        context.frame(&mut target, &mut app);
+        context.input.push_key(cpui::Key::Tab);
+        context.frame(&mut target, &mut app);
+        context.input.text.push('a');
+        context.frame(&mut target, &mut app);
+        update();
+        for _ in 0..4 {
+            context.frame(&mut target, &mut app);
+        }
+        context.input.text.push('b');
+        context.frame(&mut target, &mut app);
+
+function test-background-tab-changes-keep-editor-focus throws throwable;
+    for removed in (list; true, false)
+        strip shared ref tab-strip = shared ref (instance tab-strip;)
+        strip.labels = list; 'Home', 'Notes', 'Sketch'
+        strip.fixed = 1
+        strip.current = 2
+        draw = function;
+            strip.draw-with-editor;
+        update = function;
+            if removed
+                strip.labels.remove; 2
+            else
+                strip.current = 0
+        type-across-update; draw, update
+        if removed
+            assert-equal-int; strip.current, 1
+        else
+            assert-equal-int; strip.current, 0
+        assert-equal-string; strip.query, 'ab'

@@ -186,7 +186,8 @@ documentation:
             now names the next page or is past the end. For example, with a fixed
             Home page at index zero, return there even when the last document
             closes. With no pages left, show an empty view instead of indexing
-            the list.
+            the list. Updating the pages or selection in the background leaves
+            keyboard focus in the control the user is editing.
 
             For a sidebar, use `sidebar-label` as a section heading and bind
             each `sidebar-item` to the same page field. Supply `badge-count` to
