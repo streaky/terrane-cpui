@@ -136,9 +136,7 @@ class data-gallery
         heading; 'Reorderable · Release checklist'
         text; 'Drag a task, or focus it and hold Alt while pressing an arrow key.'
         checkbox; 'Horizontal order', this.horizontal-queue
-        draw-item = function; identity uint32
-            draw-queue-entry; identity
-        reorderable; this.queue, draw-item, gap = 12, horizontal = this.horizontal-queue
+        reorderable; this.queue, draw-queue-entry, gap = 12, horizontal = this.horizontal-queue
         names = list; 'Collect recordings', 'Review metadata', 'Publish archive', 'Notify team'
         text; 'First in queue: ' + names[this.queue[0]]
         if button; 'Reset queue'

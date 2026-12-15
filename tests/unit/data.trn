@@ -56,9 +56,8 @@ private function footer-swatch;
 
 private function table-with-footer bytes throws throwable; viewport uint32, height uint32
     content = function;
-        columns = list; (instance data-column; 'Name')
         state = instance data-table-state;
-        table; columns, 20, state, cell, height = height, min-height = 104
+        table; (list; (instance data-column; 'Name')), 20, state, cell, height = height, min-height = 104
         canvas; 20, 20, footer-swatch
     draw = function;
         scroll; content, gap = 8, padding = 6
